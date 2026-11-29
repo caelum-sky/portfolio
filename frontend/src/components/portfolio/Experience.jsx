@@ -92,8 +92,6 @@ export default function Experience() {
               const themeOverride = isGrad
                 ? { accent: "gold", glow: "rgba(250, 204, 21, 0.4)", gradient: "from-yellow-500/20 via-amber-500/10 to-orange-500/20" }
                 : theme;
-              const cardRef = useRef(null);
-
               return (
                 <Reveal key={item.title} delay={i * 0.08}>
                   <div className="relative" data-testid={`timeline-item-${i}`}>
@@ -124,16 +122,14 @@ export default function Experience() {
 
                     {/* Card */}
                     <motion.div
-                      ref={cardRef}
                       whileHover={{
-                        y: -4,
+                        y: -3,
                         borderColor: themeOverride.glow,
                         boxShadow: `0 0 40px ${themeOverride.glow}, 0 12px 30px rgba(0,0,0,0.3)`,
-                        scale: 1.01,
                       }}
                       whileTap={{ scale: 0.98 }}
                       transition={{ type: "spring", stiffness: 300, damping: 22 }}
-                      className={`group relative h-full glass rounded-2xl border p-4 sm:p-6 transition-all duration-300 flex flex-col overflow-hidden touch-target`}
+                      className={`group relative h-full glass rounded-2xl border p-4 sm:p-6 transition-all duration-300 flex flex-col overflow-hidden`}
                       style={{
                         borderColor: isGrad ? "rgba(250,204,21,0.2)" : "rgba(0,240,255,0.15)",
                         boxShadow: `inset 0 1px 0 rgba(255,255,255,0.05)`,

@@ -71,22 +71,18 @@ export default function Skills() {
           {DISCIPLINES.map((d, i) => {
             const Icon = ICONS[d.icon];
             const theme = DISCIPLINE_THEMES[i % DISCIPLINE_THEMES.length];
-            const cardRef = useRef(null);
-
             return (
               <Reveal key={d.title} delay={i * 0.06}>
                 <motion.div
-                  ref={cardRef}
                   data-testid={`discipline-card-${i}`}
                   whileHover={{
-                    y: -8,
+                    y: -4,
                     borderColor: theme.glow,
                     boxShadow: `0 0 40px ${theme.glow}`,
-                    scale: 1.02,
                   }}
                   whileTap={{ scale: 0.98 }}
                   transition={{ type: "spring", stiffness: 300, damping: 22 }}
-                  className="group relative h-full glass rounded-2xl p-5 sm:p-6 transition-all duration-300 overflow-hidden touch-target"
+                  className="group relative h-full glass rounded-2xl border p-5 sm:p-6 transition-all duration-300 overflow-hidden"
                   style={{
                     borderColor: theme.border,
                     boxShadow: `inset 0 1px 0 rgba(255,255,255,0.05)`,

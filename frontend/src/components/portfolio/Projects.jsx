@@ -58,22 +58,18 @@ export default function Projects() {
           {PROJECTS.map((p, i) => {
             const Icon = ICONS[p.icon] || HardHat;
             const theme = PROJECT_THEMES[i % PROJECT_THEMES.length];
-            const cardRef = useRef(null);
-
             return (
               <Reveal key={p.title} delay={i * 0.08} className="h-full">
                 <motion.article
-                  ref={cardRef}
                   data-testid={`project-card-${i}`}
                   whileHover={{
-                    y: -10,
+                    y: -5,
                     borderColor: theme.glow,
                     boxShadow: `0 0 60px ${theme.glow}, 0 20px 40px rgba(0,0,0,0.3)`,
-                    scale: 1.015,
                   }}
                   whileTap={{ scale: 0.98 }}
                   transition={{ type: "spring", stiffness: 280, damping: 22 }}
-                  className="group relative h-full glass rounded-2xl overflow-hidden transition-all duration-300 flex flex-col touch-target"
+                  className="group relative h-full glass rounded-2xl overflow-hidden transition-all duration-300 flex flex-col"
                   style={{
                     border: `1px solid ${theme.glow.replace("0.35", "0.15")}`,
                     boxShadow: `inset 0 1px 0 rgba(255,255,255,0.05)`,

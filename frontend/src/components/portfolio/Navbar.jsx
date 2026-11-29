@@ -25,6 +25,17 @@ export default function Navbar({ entered, onNavigate, onAsk }) {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
+  // Do not leave a hidden drawer open after rotating a tablet or widening a window.
+  useEffect(() => {
+    const query = window.matchMedia("(min-width: 1280px)");
+    const closeOnDesktop = () => {
+      if (query.matches) setOpen(false);
+    };
+    closeOnDesktop();
+    query.addEventListener("change", closeOnDesktop);
+    return () => query.removeEventListener("change", closeOnDesktop);
+  }, []);
+
   // track active section via IntersectionObserver
   useEffect(() => {
     const sections = ["home", "about", "skills", "experience", "projects", "certifications", "contact"];
@@ -75,7 +86,7 @@ export default function Navbar({ entered, onNavigate, onAsk }) {
       }`}
       data-testid="navbar"
     >
-      <div className="max-w-6xl mx-auto px-4 sm:px-5 h-16 flex items-center justify-between">
+      <div className="max-w-6xl mx-auto px-4 sm:px-5 h-16 flex items-center justify-between gap-4">
         {/* Logo */}
         <button
           data-testid="nav-logo"
@@ -87,7 +98,7 @@ export default function Navbar({ entered, onNavigate, onAsk }) {
         </button>
 
         {/* Desktop nav */}
-        <nav className="hidden md:flex items-center gap-6 lg:gap-7">
+        <nav className="hidden xl:flex items-center gap-5 2xl:gap-7">
           {LINKS.map((l) => (
             <button
               key={l.id}
@@ -120,9 +131,11 @@ export default function Navbar({ entered, onNavigate, onAsk }) {
         {/* Mobile hamburger */}
         <button
           data-testid="nav-menu-toggle"
-          className="md:hidden w-10 h-10 flex items-center justify-center rounded-lg border border-white/10 bg-white/[0.04] text-slate-300 hover:text-cyan-300 hover:border-cyan-400/40 transition-all active:scale-95 touch-target"
+          className="xl:hidden w-10 h-10 flex items-center justify-center rounded-lg border border-white/10 bg-white/[0.04] text-slate-300 hover:text-cyan-300 hover:border-cyan-400/40 transition-all active:scale-95 touch-target"
           onClick={handleMenuToggle}
           aria-label="Toggle menu"
+          aria-expanded={open}
+          aria-controls="primary-navigation"
         >
           <AnimatePresence mode="wait" initial={false}>
             {open ? (
@@ -158,7 +171,8 @@ export default function Navbar({ entered, onNavigate, onAsk }) {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -10 }}
             transition={{ duration: 0.25, ease: EASE }}
-            className="md:hidden glass border-t border-cyan-500/10"
+            id="primary-navigation"
+            className="xl:hidden glass border-t border-cyan-500/10 max-h-[calc(100vh-4rem)] overflow-y-auto"
             style={{ willChange: 'transform, opacity' }}
           >
             <motion.div

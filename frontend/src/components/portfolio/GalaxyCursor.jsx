@@ -1,9 +1,22 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 
 export default function GalaxyCursor() {
   const ref = useRef(null);
+  const [enabled, setEnabled] = useState(() =>
+    typeof window !== "undefined" &&
+    window.matchMedia("(pointer: fine) and (prefers-reduced-motion: no-preference)").matches
+  );
 
   useEffect(() => {
+    const query = window.matchMedia("(pointer: fine) and (prefers-reduced-motion: no-preference)");
+    const update = () => setEnabled(query.matches);
+    update();
+    query.addEventListener("change", update);
+    return () => query.removeEventListener("change", update);
+  }, []);
+
+  useEffect(() => {
+    if (!enabled || !ref.current) return undefined;
     const canvas = ref.current;
     const ctx = canvas.getContext("2d");
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -73,10 +86,8 @@ export default function GalaxyCursor() {
       if (stars.length > 220) stars.splice(0, stars.length - 220);
     };
 
-    // Add event listeners for both mouse and touch
+    // Continuous canvas drawing is desktop-only: it adds no value to touch input.
     window.addEventListener("mousemove", onMove);
-    window.addEventListener("touchmove", onMove, { passive: true });
-    window.addEventListener("touchstart", onMove, { passive: true });
 
     let rot = 0;
     let raf;
@@ -147,11 +158,11 @@ export default function GalaxyCursor() {
     return () => {
       cancelAnimationFrame(raf);
       window.removeEventListener("mousemove", onMove);
-      window.removeEventListener("touchmove", onMove);
-      window.removeEventListener("touchstart", onMove);
       window.removeEventListener("resize", resize);
     };
-  }, []);
+  }, [enabled]);
+
+  if (!enabled) return null;
 
   return (
     <canvas

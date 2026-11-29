@@ -87,7 +87,7 @@
 }
 
 /* ─── Cursor: disable for custom galaxy cursor ───────────────────────────── */
-@media (pointer: fine), (pointer: coarse) {
+@media (pointer: fine) and (prefers-reduced-motion: no-preference) {
   body, body * { cursor: none !important; }
 }
 
@@ -365,7 +365,7 @@
 
   /* On mobile, let glass cards be slightly more opaque for readability */
   .glass {
-    background: rgba(10, 14, 23, 0.75);
+    background: rgba(10, 14, 23, 0.88);
   }
 }
 
