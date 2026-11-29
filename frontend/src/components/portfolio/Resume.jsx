@@ -1,7 +1,10 @@
+import { useEffect, useState } from "react";
 import { FileDown, ExternalLink, FileText } from "lucide-react";
 import { toast } from "sonner";
 import { Reveal, SectionHead } from "./Section";
 import { RESUME_URL } from "../../data/portfolio";
+
+const API = (import.meta.env.VITE_BACKEND_URL || "") + "/api";
 
 const HIGHLIGHTS = [
   "BSIT Graduate, Bukidnon State University — Class of 2026, Dean's Lister",
@@ -11,6 +14,22 @@ const HIGHLIGHTS = [
 ];
 
 export default function Resume() {
+  const [resumeUrl, setResumeUrl] = useState(RESUME_URL);
+
+  // Fetch latest uploaded resume
+  useEffect(() => {
+    let cancelled = false;
+    fetch(`${API}/files/latest`)
+      .then((r) => r.json())
+      .then((data) => {
+        if (!cancelled && data.resume_url) {
+          setResumeUrl(data.resume_url);
+        }
+      })
+      .catch(() => {}); // Silently fall back to default
+    return () => { cancelled = true; };
+  }, []);
+
   return (
     <section id="resume" className="relative py-20 sm:py-28 overflow-hidden" data-testid="resume-section">
       <div className="max-w-4xl mx-auto px-4 sm:px-5">
@@ -58,7 +77,7 @@ export default function Resume() {
               <div className="flex flex-row sm:flex-col gap-2 sm:gap-3 w-full sm:w-auto">
                 <a
                   data-testid="resume-download-button"
-                  href={RESUME_URL}
+                  href={resumeUrl}
                   download="John_Symaiah_Dagooc_Resume.pdf"
                   onClick={() => toast.success("Resume download started")}
                   className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 sm:gap-2 rounded-full bg-gradient-to-r from-cyan-400 to-blue-600 px-4 sm:px-6 py-2.5 sm:py-3 font-mono2 text-[11px] sm:text-xs font-bold tracking-wide text-[#030509] shadow-[0_0_25px_rgba(0,240,255,0.3)] hover:shadow-[0_0_40px_rgba(0,240,255,0.5)] transition-shadow active:scale-95 touch-target"
@@ -68,7 +87,7 @@ export default function Resume() {
                 </a>
                 <a
                   data-testid="resume-view-button"
-                  href={RESUME_URL}
+                  href={resumeUrl}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 sm:gap-2 rounded-full border border-cyan-400/40 bg-cyan-400/5 px-4 sm:px-6 py-2.5 sm:py-3 font-mono2 text-[11px] sm:text-xs font-bold tracking-wide text-cyan-200 hover:bg-cyan-400/15 transition-colors active:scale-95 touch-target"

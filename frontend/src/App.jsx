@@ -18,6 +18,7 @@ import Resume from "@/components/portfolio/Resume";
 import Contact from "@/components/portfolio/Contact";
 import Footer from "@/components/portfolio/Footer";
 import AskMeModal from "@/components/portfolio/AskMeModal";
+import OwnerUpload from "@/components/portfolio/OwnerUpload";
 
 /**
  * Whether the device uses a coarse pointer (touch screen).
@@ -30,6 +31,7 @@ const IS_TOUCH = typeof window !== "undefined"
 function App() {
   const [entered, setEntered] = useState(false);
   const [amaOpen, setAmaOpen] = useState(false);
+  const [ownerUploadOpen, setOwnerUploadOpen] = useState(false);
   const lenisRef = useRef(null);
   const { scrollYProgress } = useScroll();
   const progress = useSpring(scrollYProgress, { stiffness: 120, damping: 26 });
@@ -42,10 +44,16 @@ function App() {
    *   the URL correctly becomes "/api/visits/ping" — handled by the hosting rewrite.
    * • The ping is intentionally fired immediately (not gated behind `entered`)
    *   so we capture visits even when users skip the intro quickly.
+   * • 5-second timeout prevents hanging on slow connections.
    */
   useEffect(() => {
     const api = (import.meta.env.VITE_BACKEND_URL || "") + "/api";
-    fetch(`${api}/visits/ping`, { method: "POST" }).catch(() => {});
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 5000);
+
+    fetch(`${api}/visits/ping`, { method: "POST", signal: controller.signal })
+      .catch(() => {})
+      .finally(() => clearTimeout(timeoutId));
   }, []);
 
   /**
@@ -82,6 +90,18 @@ function App() {
       document.documentElement.style.overflow = "";
     }
   }, [entered]);
+
+  // Secret keyboard shortcut: Ctrl/Cmd + Shift + U to open Owner Upload
+  useEffect(() => {
+    const handler = (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key === "U") {
+        e.preventDefault();
+        setOwnerUploadOpen(true);
+      }
+    };
+    window.addEventListener("keydown", handler);
+    return () => window.removeEventListener("keydown", handler);
+  }, []);
 
   const handleEnter = useCallback(() => setEntered(true), []);
 
@@ -165,6 +185,7 @@ function App() {
 
       <Footer onNavigate={scrollTo} />
       <AskMeModal open={amaOpen} onClose={() => setAmaOpen(false)} />
+      <OwnerUpload open={ownerUploadOpen} onClose={() => setOwnerUploadOpen(false)} />
       <Toaster position="bottom-right" theme="dark" />
     </div>
   );

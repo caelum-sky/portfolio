@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { Github, Linkedin, Mail, Facebook, Send, Copy, Loader2, AlertCircle } from "lucide-react";
+import { Github, Linkedin, Mail, Facebook, Send, Copy, Loader2, AlertCircle, Sparkles } from "lucide-react";
+import { motion } from "framer-motion";
 import { Reveal, SectionHead } from "./Section";
+import { useScrollTrigger, useReducedMotion } from "./ScrollTrigger";
 import { SOCIALS } from "../../data/portfolio";
 import { validateContact, isValid, LIMITS } from "../../lib/contactValidation";
 
@@ -22,9 +24,21 @@ function FieldError({ id, children }) {
 }
 
 export default function Contact() {
+  const reducedMotion = useReducedMotion();
+  const sectionRef = useRef(null);
+  const { ref: formRef, isVisible: formVisible, progress: formProgress } = useScrollTrigger({
+    threshold: Array.from({ length: 21 }, (_, i) => i / 20),
+    triggerOnce: false,
+  });
+  const { ref: socialRef, isVisible: socialVisible } = useScrollTrigger({
+    threshold: 0.15,
+    triggerOnce: false,
+  });
+
   const [form, setForm] = useState({ name: "", email: "", message: "", website: "" });
   const [errors, setErrors] = useState({});
   const [sending, setSending] = useState(false);
+  const [focusedField, setFocusedField] = useState(null);
   const abortRef = useRef(null);
 
   // Cancel any in-flight request if the component unmounts mid-send
@@ -36,6 +50,9 @@ export default function Contact() {
     // Clear the field's error as the user fixes it
     setErrors((prev) => (prev[k] ? { ...prev, [k]: undefined } : prev));
   };
+
+  const handleFocus = (field) => setFocusedField(field);
+  const handleBlur = () => setFocusedField(null);
 
   const submit = async (e) => {
     e.preventDefault();
@@ -106,170 +123,398 @@ export default function Contact() {
     }
   };
 
-  const inputCls = (hasError) =>
+  const inputCls = (hasError, isFocused) =>
     `w-full rounded-lg border bg-white/[0.04] px-3 sm:px-4 py-2.5 sm:py-3 text-xs sm:text-sm text-slate-200 placeholder:text-slate-600 outline-none transition-all ${
       hasError
         ? "border-red-400/60 focus:border-red-400 focus:shadow-[0_0_18px_rgba(248,113,113,0.15)]"
+        : isFocused
+        ? "border-cyan-400/80 focus:border-cyan-400 focus:shadow-[0_0_20px_rgba(0,240,255,0.2)] bg-white/[0.06]"
         : "border-white/10 focus:border-cyan-400/60 focus:shadow-[0_0_18px_rgba(0,240,255,0.15)]"
     }`;
 
   return (
-    <section id="contact" className="relative py-20 sm:py-28 overflow-hidden" data-testid="contact-section">
-      {/* Ambient */}
-      <div className="absolute left-0 bottom-0 w-96 h-96 rounded-full bg-purple-500/6 blur-[130px] pointer-events-none" />
+    <section
+      id="contact"
+      ref={sectionRef}
+      className="relative py-20 sm:py-28 overflow-hidden"
+      data-testid="contact-section"
+    >
+      {/* Ambient glows with subtle parallax */}
+      <motion.div
+        style={{ x: formProgress ? formProgress * 15 : 0, y: formProgress ? formProgress * -20 : 0 }}
+        animate={reducedMotion ? {} : { x: [0, 10, 0], y: [0, -12, 0] }}
+        transition={{ duration: 8, repeat: Infinity, ease: "easeInOut" }}
+        className="absolute left-0 bottom-0 w-96 h-96 rounded-full bg-purple-500/6 blur-[130px] pointer-events-none"
+      />
+      <motion.div
+        style={{ x: formProgress ? formProgress * -10 : 0, y: formProgress ? formProgress * 15 : 0 }}
+        animate={reducedMotion ? {} : { x: [0, -8, 0], y: [0, 10, 0] }}
+        transition={{ duration: 10, repeat: Infinity, ease: "easeInOut", delay: 1.5 }}
+        className="absolute right-0 top-1/4 w-72 h-72 rounded-full bg-cyan-500/4 blur-[120px] pointer-events-none"
+      />
+
+      {/* Floating particles in background */}
+      <motion.div
+        className="absolute inset-0 pointer-events-none overflow-hidden"
+        animate={reducedMotion ? {} : { opacity: [0.3, 0.6, 0.3] }}
+        transition={{ duration: 4, repeat: Infinity, ease: "easeInOut" }}
+      >
+        {[...Array(6)].map((_, idx) => (
+          <motion.div
+            key={idx}
+            className="absolute w-1.5 h-1.5 rounded-full pointer-events-none"
+            style={{
+              left: `${10 + idx * 15}%`,
+              top: `${15 + idx * 12}%`,
+              background: idx % 2 === 0 ? "rgba(0,240,255,0.5)" : "rgba(168,85,247,0.5)",
+            }}
+            animate={reducedMotion ? {} : { scale: [0.3, 1, 0.3], opacity: [0.2, 0.7, 0.2] }}
+            transition={{ duration: 2.5 + idx * 0.4, repeat: Infinity, delay: idx * 0.3, ease: "easeInOut" }}
+          />
+        ))}
+      </motion.div>
 
       <div className="max-w-6xl mx-auto px-4 sm:px-5">
-        <SectionHead
-          index="08"
-          eyebrow="Let's Talk"
-          title="Get In Touch"
-          sub="Have a project in mind? I just graduated and I'm ready — let's build something."
-        />
+        <Reveal>
+          <SectionHead
+            index="08"
+            eyebrow="Let's Talk"
+            title="Get In Touch"
+            sub="Have a project in mind? I just graduated and I'm ready — let's build something."
+          />
+        </Reveal>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-14 items-start">
           {/* Socials */}
-          <Reveal>
-            <div className="space-y-2.5 sm:space-y-3">
-              {SOCIALS.map((s) => {
-                const Icon = SOC_ICONS[s.icon];
-                return (
-                  <a
-                    key={s.label}
-                    data-testid={`social-link-${s.label.toLowerCase()}`}
-                    href={s.href}
-                    target={s.href.startsWith("mailto") ? undefined : "_blank"}
-                    rel="noopener noreferrer"
-                    className="flex items-center gap-3 sm:gap-4 glass border border-cyan-500/15 rounded-xl px-4 sm:px-5 py-3 sm:py-4 hover:border-cyan-400/45 hover:shadow-[0_0_25px_rgba(0,240,255,0.1)] transition-all group active:scale-[0.98] touch-target"
-                  >
-                    <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-lg border border-cyan-400/30 bg-cyan-400/10 flex items-center justify-center shrink-0 group-hover:shadow-[0_0_12px_rgba(0,240,255,0.3)] transition-shadow">
-                      <Icon className="w-4 h-4 text-cyan-300" />
-                    </div>
-                    <div className="min-w-0">
-                      <div className="text-xs sm:text-sm font-semibold text-slate-200 group-hover:text-cyan-200 transition-colors">
-                        {s.label}
-                      </div>
-                      <div className="font-mono2 text-[10px] sm:text-[11px] text-slate-500 truncate">
-                        {s.sub}
-                      </div>
-                    </div>
-                  </a>
-                );
-              })}
-              <button
-                data-testid="copy-email-button"
-                onClick={copyEmail}
-                className="inline-flex items-center gap-2 mt-1 sm:mt-2 rounded-full border border-purple-400/40 bg-purple-400/10 px-4 sm:px-5 py-2 sm:py-2.5 font-mono2 text-[10px] sm:text-xs text-purple-200 hover:bg-purple-400/20 transition-colors active:scale-95 touch-target"
+          <div ref={socialRef} style={{ opacity: socialVisible ? 1 : 0, transform: socialVisible ? "translateX(0)" : "translateX(-40px)" }}>
+            <Reveal>
+              <motion.div
+                className="space-y-2.5 sm:space-y-3"
+                initial={{ opacity: 0, x: -30 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ duration: 0.6, ease: "easeOut", staggerChildren: 0.08 }}
               >
-                <Copy className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
-                Copy email address
-              </button>
-            </div>
-          </Reveal>
+                {SOCIALS.map((s, i) => {
+                  const Icon = SOC_ICONS[s.icon];
+                  return (
+                    <motion.a
+                      key={s.label}
+                      data-testid={`social-link-${s.label.toLowerCase()}`}
+                      href={s.href}
+                      target={s.href.startsWith("mailto") ? undefined : "_blank"}
+                      rel="noopener noreferrer"
+                      initial={{ opacity: 0, x: -20 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      whileHover={{ x: 8, scale: 1.02 }}
+                      whileTap={{ scale: 0.98 }}
+                      transition={{ type: "spring", stiffness: 300, damping: 22 }}
+                      className="flex items-center gap-3 sm:gap-4 glass border border-cyan-500/15 rounded-xl px-4 sm:px-5 py-3 sm:py-4 hover:border-cyan-400/45 hover:shadow-[0_0_25px_rgba(0,240,255,0.1)] transition-all group active:scale-[0.98] touch-target"
+                    >
+                      <motion.div
+                        whileHover={{ scale: 1.1, rotate: 5 }}
+                        transition={{ type: "spring", stiffness: 400, damping: 17 }}
+                        className="w-9 h-9 sm:w-10 sm:h-10 rounded-lg border border-cyan-400/30 bg-cyan-400/10 flex items-center justify-center shrink-0 group-hover:shadow-[0_0_12px_rgba(0,240,255,0.3)] transition-shadow"
+                      >
+                        <Icon className="w-4 h-4 text-cyan-300" />
+                        <motion.div
+                          className="absolute inset-0 rounded-lg pointer-events-none"
+                          animate={reducedMotion ? {} : { scale: [1, 1.4], opacity: [0.4, 0] }}
+                          transition={{ duration: 2, repeat: Infinity, delay: 0.5, ease: "easeOut" }}
+                          style={{ border: "1px solid rgba(0,240,255,0.5)" }}
+                        />
+                      </motion.div>
+                      <div className="min-w-0">
+                        <div className="text-xs sm:text-sm font-semibold text-slate-200 group-hover:text-cyan-200 transition-colors">
+                          {s.label}
+                        </div>
+                        <div className="font-mono2 text-[10px] sm:text-[11px] text-slate-500 truncate">
+                          {s.sub}
+                        </div>
+                      </div>
+                    </motion.a>
+                  );
+                })}
+                <motion.button
+                  data-testid="copy-email-button"
+                  onClick={copyEmail}
+                  initial={{ opacity: 0, scale: 0.9 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  whileHover={{ scale: 1.05 }}
+                  whileTap={{ scale: 0.95 }}
+                  transition={{ type: "spring", stiffness: 300, damping: 20 }}
+                  className="inline-flex items-center gap-2 mt-1 sm:mt-2 rounded-full border border-purple-400/40 bg-purple-400/10 px-4 sm:px-5 py-2 sm:py-2.5 font-mono2 text-[10px] sm:text-xs text-purple-200 hover:bg-purple-400/20 transition-colors active:scale-95 touch-target"
+                >
+                  <motion.span
+                    whileHover={{ rotate: 180 }}
+                    transition={{ type: "spring", stiffness: 500, damping: 20 }}
+                  >
+                    <Copy className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
+                  </motion.span>
+                  Copy email address
+                  <motion.div
+                    className="absolute inset-0 rounded-full pointer-events-none"
+                    animate={reducedMotion ? {} : { scale: [1, 1.3], opacity: [0.3, 0] }}
+                    transition={{ duration: 2, repeat: Infinity, delay: 0.5, ease: "easeOut" }}
+                    style={{ border: "1px solid rgba(168,85,247,0.5)" }}
+                  />
+                </motion.button>
+              </motion.div>
+            </Reveal>
+          </div>
 
           {/* Form */}
-          <Reveal delay={0.1}>
-            <form
-              onSubmit={submit}
-              noValidate
-              className="glass border border-cyan-500/20 rounded-2xl p-5 sm:p-8 space-y-4 sm:space-y-5"
-              data-testid="contact-form"
-            >
-              <div className="font-mono2 text-[10px] sm:text-[11px] tracking-[0.2em] sm:tracking-[0.25em] uppercase text-slate-500 flex items-center gap-2">
-                <span className="w-2 h-2 rounded-full bg-cyan-400 animate-pulse shrink-0" />
-                Encrypted transmission channel
-              </div>
-
-              <div>
-                <label htmlFor="contact-name" className="font-mono2 text-[10px] sm:text-xs text-slate-400 block mb-1 sm:mb-1.5">
-                  Name
-                </label>
-                <input
-                  id="contact-name"
-                  data-testid="contact-name-input"
-                  required
-                  maxLength={LIMITS.name.max}
-                  value={form.name}
-                  onChange={set("name")}
-                  placeholder="Your Name"
-                  aria-invalid={!!errors.name}
-                  aria-describedby={errors.name ? "contact-name-error" : undefined}
-                  className={inputCls(errors.name)}
-                />
-                <FieldError id="contact-name-error">{errors.name}</FieldError>
-              </div>
-
-              <div>
-                <label htmlFor="contact-email" className="font-mono2 text-[10px] sm:text-xs text-slate-400 block mb-1 sm:mb-1.5">
-                  Email
-                </label>
-                <input
-                  id="contact-email"
-                  data-testid="contact-email-input"
-                  type="email"
-                  required
-                  maxLength={LIMITS.email.max}
-                  value={form.email}
-                  onChange={set("email")}
-                  placeholder="you@example.com"
-                  aria-invalid={!!errors.email}
-                  aria-describedby={errors.email ? "contact-email-error" : undefined}
-                  className={inputCls(errors.email)}
-                />
-                <FieldError id="contact-email-error">{errors.email}</FieldError>
-              </div>
-
-              <div>
-                <label htmlFor="contact-message" className="font-mono2 text-[10px] sm:text-xs text-slate-400 block mb-1 sm:mb-1.5">
-                  Message
-                </label>
-                <textarea
-                  id="contact-message"
-                  data-testid="contact-message-input"
-                  required
-                  rows={4}
-                  maxLength={LIMITS.message.max}
-                  value={form.message}
-                  onChange={set("message")}
-                  placeholder="Tell me about your project..."
-                  aria-invalid={!!errors.message}
-                  aria-describedby={errors.message ? "contact-message-error" : undefined}
-                  className={`${inputCls(errors.message)} resize-none`}
-                />
-                <div className="flex items-start justify-between gap-2">
-                  <FieldError id="contact-message-error">{errors.message}</FieldError>
-                  <span className="ml-auto font-mono2 text-[9px] sm:text-[10px] text-slate-600 tabular-nums shrink-0">
-                    {form.message.length}/{LIMITS.message.max}
-                  </span>
-                </div>
-              </div>
-
-              {/* Honeypot field */}
-              <div className="absolute left-[-9999px]" aria-hidden="true">
-                <label htmlFor="contact-website" className="sr-only">
-                  Website
-                </label>
-                <input
-                  id="contact-website"
-                  type="text"
-                  name="website"
-                  value={form.website}
-                  onChange={set("website")}
-                  tabIndex={-1}
-                  autoComplete="off"
-                />
-              </div>
-
-              <button
-                data-testid="contact-send-button"
-                type="submit"
-                disabled={sending}
-                className="w-full inline-flex items-center justify-center gap-2 sm:gap-2.5 rounded-full bg-gradient-to-r from-cyan-400 to-blue-600 px-7 py-3 sm:py-3.5 font-mono2 text-xs sm:text-sm font-bold tracking-wide text-[#030509] shadow-[0_0_30px_rgba(0,240,255,0.3)] hover:shadow-[0_0_45px_rgba(0,240,255,0.5)] transition-shadow disabled:opacity-60 active:scale-[0.98]"
+          <div ref={formRef} style={{ opacity: formVisible ? 1 : 0, transform: formVisible ? "translateX(0)" : "translateX(40px)" }}>
+            <Reveal delay={0.1}>
+              <motion.form
+                onSubmit={submit}
+                noValidate
+                className="glass border border-cyan-500/20 rounded-2xl p-5 sm:p-8 space-y-4 sm:space-y-5 relative overflow-hidden touch-target"
+                data-testid="contact-form"
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.6, ease: "easeOut" }}
               >
-                {sending ? <Loader2 className="w-3.5 h-3.5 sm:w-4 sm:h-4 animate-spin" /> : <Send className="w-3.5 h-3.5 sm:w-4 sm:h-4" />}
-                {sending ? "Transmitting..." : "Send Message"}
-              </button>
-            </form>
-          </Reveal>
+                {/* Animated border gradient */}
+                <motion.div
+                  className="absolute inset-0 rounded-2xl pointer-events-none"
+                  animate={{
+                    opacity: [0, 0.3, 0],
+                    borderColor: ["rgba(0,240,255,0.4)", "rgba(168,85,247,0.4)", "rgba(0,240,255,0.4)"],
+                  }}
+                  transition={{ duration: 5, repeat: Infinity, ease: "easeInOut" }}
+                  style={{ borderWidth: "1px", borderStyle: "solid" }}
+                />
+
+                {/* Floating particles on hover */}
+                <motion.div
+                  className="absolute inset-0 pointer-events-none overflow-hidden rounded-2xl"
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: formVisible ? 1 : 0 }}
+                  transition={{ duration: 0.5 }}
+                >
+                  {[...Array(4)].map((_, idx) => (
+                    <motion.div
+                      key={idx}
+                      className="absolute w-1 h-1 rounded-full pointer-events-none"
+                      style={{
+                        background: idx % 2 === 0 ? "rgba(0,240,255,0.6)" : "rgba(168,85,247,0.6)",
+                        left: `${10 + idx * 22}%`,
+                        top: `${15 + idx * 20}%`,
+                      }}
+                      animate={reducedMotion ? {} : { scale: [0.4, 1, 0.4], opacity: [0.2, 0.8, 0.2] }}
+                      transition={{ duration: 2.5 + idx * 0.5, repeat: Infinity, delay: idx * 0.3, ease: "easeInOut" }}
+                    />
+                  ))}
+                </motion.div>
+
+                <motion.div
+                  initial={{ opacity: 0, x: -20 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  transition={{ delay: 0.1, duration: 0.4 }}
+                  className="font-mono2 text-[10px] sm:text-[11px] tracking-[0.2em] sm:tracking-[0.25em] uppercase text-slate-500 flex items-center gap-2 relative z-10"
+                >
+                  <motion.span
+                    animate={reducedMotion ? {} : { scale: [1, 1.3, 1], opacity: [0.6, 1, 0.6] }}
+                    transition={{ duration: 1.5, repeat: Infinity, ease: "easeInOut" }}
+                    className="w-2 h-2 rounded-full bg-cyan-400 shrink-0"
+                  />
+                  Encrypted transmission channel
+                </motion.div>
+
+                {/* Name Field */}
+                <motion.div
+                  initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: 0.15, duration: 0.4 }}
+                  className="relative z-10"
+                >
+                  <label
+                    htmlFor="contact-name"
+                    className={`font-mono2 text-[10px] sm:text-xs text-slate-400 block mb-1 sm:mb-1.5 transition-colors ${
+                      focusedField === "name" ? "text-cyan-300" : ""
+                    }`}
+                  >
+                    Name
+                  </label>
+                  <motion.div
+                    whileHover={{ scaleX: [1, 1.01, 1] }}
+                    transition={{ duration: 0.4, ease: "easeInOut" }}
+                    className="relative"
+                  >
+                    <input
+                      id="contact-name"
+                      data-testid="contact-name-input"
+                      required
+                      maxLength={LIMITS.name.max}
+                      value={form.name}
+                      onChange={set("name")}
+                      onFocus={() => handleFocus("name")}
+                      onBlur={handleBlur}
+                      placeholder="Your Name"
+                      aria-invalid={!!errors.name}
+                      aria-describedby={errors.name ? "contact-name-error" : undefined}
+                      className={inputCls(errors.name, focusedField === "name")}
+                    />
+                    <motion.div
+                      className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                      animate={reducedMotion ? {} : { rotate: 360 }}
+                      transition={{ duration: 4, repeat: Infinity, ease: "linear" }}
+                      style={{ opacity: focusedField === "name" ? 0.3 : 0 }}
+                    >
+                      <Sparkles className="w-4 h-4 text-cyan-400" />
+                    </motion.div>
+                  </motion.div>
+                  <FieldError id="contact-name-error">{errors.name}</FieldError>
+                </motion.div>
+
+                {/* Email Field */}
+                <motion.div
+                  initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: 0.2, duration: 0.4 }}
+                  className="relative z-10"
+                >
+                  <label
+                    htmlFor="contact-email"
+                    className={`font-mono2 text-[10px] sm:text-xs text-slate-400 block mb-1 sm:mb-1.5 transition-colors ${
+                      focusedField === "email" ? "text-cyan-300" : ""
+                    }`}
+                  >
+                    Email
+                  </label>
+                  <motion.div
+                    whileHover={{ scaleX: [1, 1.01, 1] }}
+                    transition={{ duration: 0.4, ease: "easeInOut" }}
+                    className="relative"
+                  >
+                    <input
+                      id="contact-email"
+                      data-testid="contact-email-input"
+                      type="email"
+                      required
+                      maxLength={LIMITS.email.max}
+                      value={form.email}
+                      onChange={set("email")}
+                      onFocus={() => handleFocus("email")}
+                      onBlur={handleBlur}
+                      placeholder="you@example.com"
+                      aria-invalid={!!errors.email}
+                      aria-describedby={errors.email ? "contact-email-error" : undefined}
+                      className={inputCls(errors.email, focusedField === "email")}
+                    />
+                    <motion.div
+                      className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                      animate={reducedMotion ? {} : { rotate: 360 }}
+                      transition={{ duration: 4, repeat: Infinity, ease: "linear" }}
+                      style={{ opacity: focusedField === "email" ? 0.3 : 0 }}
+                    >
+                      <Sparkles className="w-4 h-4 text-cyan-400" />
+                    </motion.div>
+                  </motion.div>
+                  <FieldError id="contact-email-error">{errors.email}</FieldError>
+                </motion.div>
+
+                {/* Message Field */}
+                <motion.div
+                  initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: 0.25, duration: 0.4 }}
+                  className="relative z-10"
+                >
+                  <label
+                    htmlFor="contact-message"
+                    className={`font-mono2 text-[10px] sm:text-xs text-slate-400 block mb-1 sm:mb-1.5 transition-colors ${
+                      focusedField === "message" ? "text-cyan-300" : ""
+                    }`}
+                  >
+                    Message
+                  </label>
+                  <motion.div
+                    whileHover={{ scaleX: [1, 1.01, 1] }}
+                    transition={{ duration: 0.4, ease: "easeInOut" }}
+                    className="relative"
+                  >
+                    <textarea
+                      id="contact-message"
+                      data-testid="contact-message-input"
+                      required
+                      rows={4}
+                      maxLength={LIMITS.message.max}
+                      value={form.message}
+                      onChange={set("message")}
+                      onFocus={() => handleFocus("message")}
+                      onBlur={handleBlur}
+                      placeholder="Tell me about your project..."
+                      aria-invalid={!!errors.message}
+                      aria-describedby={errors.message ? "contact-message-error" : undefined}
+                      className={`${inputCls(errors.message, focusedField === "message")} resize-none`}
+                    />
+                    <motion.div
+                      className="absolute right-3 top-3 pointer-events-none"
+                      animate={reducedMotion ? {} : { rotate: 360 }}
+                      transition={{ duration: 4, repeat: Infinity, ease: "linear" }}
+                      style={{ opacity: focusedField === "message" ? 0.3 : 0 }}
+                    >
+                      <Sparkles className="w-4 h-4 text-cyan-400" />
+                    </motion.div>
+                  </motion.div>
+                  <div className="flex items-start justify-between gap-2">
+                    <FieldError id="contact-message-error">{errors.message}</FieldError>
+                    <motion.span
+                      className="ml-auto font-mono2 text-[9px] sm:text-[10px] text-slate-600 tabular-nums shrink-0"
+                      animate={focusedField === "message" ? { color: ["#94a3b8", "#00f0ff", "#94a3b8"] } : {} }
+                      transition={{ duration: 1.5, repeat: Infinity, ease: "easeInOut" }}
+                    >
+                      {form.message.length}/{LIMITS.message.max}
+                    </motion.span>
+                  </div>
+                </motion.div>
+
+                {/* Honeypot field */}
+                <div className="absolute left-[-9999px]" aria-hidden="true">
+                  <label htmlFor="contact-website" className="sr-only">
+                    Website
+                  </label>
+                  <input
+                    id="contact-website"
+                    type="text"
+                    name="website"
+                    value={form.website}
+                    onChange={set("website")}
+                    tabIndex={-1}
+                    autoComplete="off"
+                  />
+                </div>
+
+                {/* Submit Button */}
+                <motion.div
+                  initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: 0.35, duration: 0.4 }}
+                  className="relative z-10"
+                >
+                  <motion.button
+                    data-testid="contact-send-button"
+                    type="submit"
+                    disabled={sending}
+                    whileHover={{ scale: 1.02, boxShadow: "0 0 50px rgba(0,240,255,0.6)" }}
+                    whileTap={{ scale: 0.98 }}
+                    transition={{ type: "spring", stiffness: 300, damping: 20 }}
+                    className="w-full inline-flex items-center justify-center gap-2 sm:gap-2.5 rounded-full bg-gradient-to-r from-cyan-400 to-blue-600 px-7 py-3 sm:py-3.5 font-mono2 text-xs sm:text-sm font-bold tracking-wide text-[#030509] shadow-[0_0_30px_rgba(0,240,255,0.3)] hover:shadow-[0_0_45px_rgba(0,240,255,0.5)] transition-shadow disabled:opacity-60 active:scale-[0.98] touch-target"
+                  >
+                    {sending ? <Loader2 className="w-3.5 h-3.5 sm:w-4 sm:h-4 animate-spin" /> : <Send className="w-3.5 h-3.5 sm:w-4 sm:h-4" />}
+                    {sending ? "Transmitting..." : "Send Message"}
+                    <motion.div
+                      className="absolute inset-0 rounded-full pointer-events-none"
+                      animate={reducedMotion ? {} : { scale: [1, 1.4], opacity: [0.4, 0] }}
+                      transition={{ duration: 2, repeat: Infinity, delay: 0.5, ease: "easeOut" }}
+                      style={{ border: "1px solid rgba(0,240,255,0.6)" }}
+                    />
+                  </motion.button>
+                </motion.div>
+              </motion.form>
+            </Reveal>
+          </div>
         </div>
       </div>
     </section>

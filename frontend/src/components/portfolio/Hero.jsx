@@ -2,6 +2,10 @@ import { useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence, useMotionValue, useSpring, useTransform } from "framer-motion";
 import { FileDown, Terminal, Rocket } from "lucide-react";
 import { GREETINGS, CHIPS, PROFILE_IMG } from "../../data/portfolio";
+import ParticleSystem from "./ParticleSystem";
+import { useScrollTrigger, useReducedMotion } from "./ScrollTrigger";
+
+const API = (import.meta.env.VITE_BACKEND_URL || "") + "/api";
 
 const EASE = [0.22, 1, 0.36, 1];
 
@@ -121,9 +125,51 @@ function TerminalCard({ show, compact = false }) {
   );
 }
 
+/**
+ * FloatingTechBadge - animated badge with glow effect
+ */
+function FloatingTechBadge({ children, className = "", delay = 0, color = "cyan" }) {
+  const reducedMotion = useReducedMotion();
+  const colors = {
+    cyan: "border-cyan-400/30 text-cyan-200",
+    red: "border-red-400/30 text-red-300",
+    emerald: "border-emerald-400/30 text-emerald-300",
+    purple: "border-purple-400/30 text-purple-300",
+    gold: "border-yellow-400/30 text-yellow-300",
+  };
+
+  return (
+    <motion.span
+      animate={reducedMotion ? {} : { y: [0, -8, 0] }}
+      transition={{ duration: 4 + Math.random() * 2, repeat: Infinity, ease: "easeInOut", delay }}
+      className={`glass ${colors[color]} rounded-full px-3 py-1.5 font-mono2 text-[10px] ${className}`}
+    >
+      {children}
+    </motion.span>
+  );
+}
+
 export default function Hero({ entered, onNavigate, onAsk }) {
   const [imgOk, setImgOk] = useState(true);
+  const [profileImg, setProfileImg] = useState(PROFILE_IMG);
   const sectionRef = useRef(null);
+  const reducedMotion = useReducedMotion();
+
+  // Fetch latest uploaded profile photo
+  useEffect(() => {
+    let cancelled = false;
+    fetch(`${API}/files/latest`)
+      .then((r) => r.json())
+      .then((data) => {
+        if (!cancelled && data.photo_url) {
+          setProfileImg(data.photo_url);
+        }
+      })
+      .catch(() => {}); // Silently fall back to default
+    return () => { cancelled = true; };
+  }, []);
+
+  // Mouse parallax for desktop 3D card
   const mx = useMotionValue(0);
   const my = useMotionValue(0);
   const sx = useSpring(mx, { stiffness: 60, damping: 18 });
@@ -140,6 +186,12 @@ export default function Hero({ entered, onNavigate, onAsk }) {
     my.set((e.clientY - rect.top) / rect.height - 0.5);
   };
 
+  // Scroll-triggered progress for parallax elements
+  const { ref: heroContentRef, progress: contentProgress } = useScrollTrigger({
+    threshold: Array.from({ length: 21 }, (_, i) => i / 20),
+    triggerOnce: false,
+  });
+
   return (
     <section
       id="home"
@@ -148,13 +200,22 @@ export default function Hero({ entered, onNavigate, onAsk }) {
       className="relative min-h-screen flex items-center pt-20 pb-16 overflow-hidden"
       data-testid="hero-section"
     >
+      {/* Particle System - ambient background */}
+      <ParticleSystem
+        particleCount={60}
+        color="rgba(0, 240, 255, 0.3)"
+        sizeRange={[1, 3]}
+        speedRange={[0.05, 0.3]}
+        interactionRadius={200}
+      />
+
       {/* Mobile ambient glows */}
       <div className="absolute top-1/4 left-0 w-72 h-72 rounded-full bg-cyan-500/8 blur-[100px] pointer-events-none lg:hidden" />
       <div className="absolute bottom-1/4 right-0 w-72 h-72 rounded-full bg-purple-500/8 blur-[100px] pointer-events-none lg:hidden" />
 
-      <div className="max-w-6xl mx-auto px-4 sm:px-5 w-full grid lg:grid-cols-2 gap-10 lg:gap-14 items-center">
+      <div className="max-w-6xl mx-auto px-4 sm:px-5 w-full grid lg:grid-cols-2 gap-10 lg:gap-14 items-center relative z-10">
         {/* LEFT: main content */}
-        <div>
+        <div ref={heroContentRef}>
           <MaskLine show={entered} delay={0.15}>
             <GreetingRotator show={entered} />
           </MaskLine>
@@ -193,7 +254,7 @@ export default function Hero({ entered, onNavigate, onAsk }) {
             <div className="flex items-center gap-3 sm:gap-4 mt-6 sm:mt-7">
               {imgOk ? (
                 <img
-                  src={PROFILE_IMG}
+                  src={profileImg}
                   alt="John Symaiah M. Dagooc"
                   data-testid="hero-profile-picture"
                   onError={() => setImgOk(false)}
@@ -240,7 +301,7 @@ export default function Hero({ entered, onNavigate, onAsk }) {
 
             <p className="text-slate-400 text-sm sm:text-base leading-relaxed mt-5 sm:mt-6 max-w-xl">
               Fresh BSIT graduate from Bukidnon State University who ships production systems end to
-              end — a student information system, a construction &amp; trades marketplace, a university
+              end — a student information system, a construction & trades marketplace, a university
               fleet-management platform, and a multi-role booking marketplace — across React, Node.js,
               Firebase, and Laravel, backed by two Cisco CCNA certifications.
             </p>
@@ -287,22 +348,27 @@ export default function Hero({ entered, onNavigate, onAsk }) {
               <div className="absolute inset-x-6 top-1/2 -translate-y-1/2">
                 <TerminalCard show={entered} />
               </div>
+
+              {/* Floating tech badges - enhanced with scroll parallax */}
               <motion.div
-                animate={{ y: [0, -10, 0] }}
+                style={{ y: contentProgress ? contentProgress * -50 : 0 }}
+                animate={reducedMotion ? {} : { y: [0, -10, 0] }}
                 transition={{ duration: 5, repeat: Infinity, ease: "easeInOut" }}
                 className="absolute -left-2 top-10 glass border border-cyan-400/30 rounded-full px-4 py-2 font-mono2 text-[11px] text-cyan-200"
               >
-                AI &amp; ML
+                AI & ML
               </motion.div>
               <motion.div
-                animate={{ y: [0, 12, 0] }}
+                style={{ y: contentProgress ? contentProgress * 60 : 0 }}
+                animate={reducedMotion ? {} : { y: [0, 12, 0] }}
                 transition={{ duration: 6, repeat: Infinity, ease: "easeInOut", delay: 1 }}
                 className="absolute -right-2 top-1/3 glass border border-red-400/30 rounded-full px-4 py-2 font-mono2 text-[11px] text-red-300"
               >
-                Laravel &amp; Firebase
+                Laravel & Firebase
               </motion.div>
               <motion.div
-                animate={{ y: [0, -8, 0] }}
+                style={{ y: contentProgress ? contentProgress * -40 : 0 }}
+                animate={reducedMotion ? {} : { y: [0, -8, 0] }}
                 transition={{ duration: 5.5, repeat: Infinity, ease: "easeInOut", delay: 2 }}
                 className="absolute left-6 bottom-8 glass border border-emerald-400/30 rounded-full px-4 py-2 font-mono2 text-[11px] text-emerald-300"
               >
@@ -321,27 +387,9 @@ export default function Hero({ entered, onNavigate, onAsk }) {
         >
           {/* Floating badges row */}
           <div className="flex flex-wrap gap-2 mb-3">
-            <motion.span
-              animate={{ y: [0, -4, 0] }}
-              transition={{ duration: 4, repeat: Infinity, ease: "easeInOut" }}
-              className="glass border border-cyan-400/30 rounded-full px-3 py-1.5 font-mono2 text-[10px] text-cyan-200"
-            >
-              AI &amp; ML
-            </motion.span>
-            <motion.span
-              animate={{ y: [0, -4, 0] }}
-              transition={{ duration: 5, repeat: Infinity, ease: "easeInOut", delay: 0.5 }}
-              className="glass border border-red-400/30 rounded-full px-3 py-1.5 font-mono2 text-[10px] text-red-300"
-            >
-              Laravel &amp; Firebase
-            </motion.span>
-            <motion.span
-              animate={{ y: [0, -4, 0] }}
-              transition={{ duration: 4.5, repeat: Infinity, ease: "easeInOut", delay: 1 }}
-              className="glass border border-emerald-400/30 rounded-full px-3 py-1.5 font-mono2 text-[10px] text-emerald-300"
-            >
-              CCNA Certified
-            </motion.span>
+            <FloatingTechBadge delay={0} color="cyan">AI & ML</FloatingTechBadge>
+            <FloatingTechBadge delay={0.5} color="red">Laravel & Firebase</FloatingTechBadge>
+            <FloatingTechBadge delay={1} color="emerald">CCNA Certified</FloatingTechBadge>
           </div>
           <TerminalCard show={entered} compact />
         </motion.div>
@@ -355,8 +403,8 @@ export default function Hero({ entered, onNavigate, onAsk }) {
         transition={{ delay: 2 }}
         className="absolute bottom-6 left-1/2 -translate-x-1/2 flex flex-col items-center gap-1 text-slate-500 hover:text-cyan-300 transition-colors"
       >
-        
-        <motion.span animate={{ y: [0, 6, 0] }} transition={{ duration: 1.6, repeat: Infinity }}>
+
+        <motion.span animate={reducedMotion ? {} : { y: [0, 6, 0] }} transition={{ duration: 1.6, repeat: Infinity }}>
           ▾
         </motion.span>
       </motion.button>

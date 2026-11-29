@@ -15,6 +15,10 @@ import { X, Upload, Image as ImageIcon, FileText, KeyRound, Loader2 } from "luci
 // Vite env var — NOT CRA's process.env.REACT_APP_*
 const API = (import.meta.env.VITE_BACKEND_URL || "") + "/api";
 
+// Upload under /api/files/* so the upload endpoint (/api/files/upload) takes
+// priority over the /api/assets static-files mount.
+const FILE_API = (import.meta.env.VITE_BACKEND_URL || "") + "/api/files";
+
 const EASE = [0.22, 1, 0.36, 1];
 
 export default function OwnerUpload({ open, onClose }) {
@@ -58,7 +62,7 @@ export default function OwnerUpload({ open, onClose }) {
       fd.append("pin", pin.trim());
       fd.append("file", file);
 
-      const res = await fetch(`${API}/assets/upload`, {
+      const res = await fetch(`${FILE_API}/upload`, {
         method: "POST",
         body: fd,
         // Do NOT set Content-Type header — browser sets it with the correct boundary
