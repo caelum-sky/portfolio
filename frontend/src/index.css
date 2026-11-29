@@ -95,9 +95,7 @@
 }
 
 /* ─── Cursor: disable for custom galaxy cursor ───────────────────────────── */
-@media (pointer: fine) and (prefers-reduced-motion: no-preference) {
-  body, body * { cursor: none !important; }
-}
+/* Removed global body * cursor: none so standard OS cursor remains visible alongside the custom galaxy cursor */
 
 /* ─── Debug wrapper passthrough ──────────────────────────────────────────── */
 @layer base {
