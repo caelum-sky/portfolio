@@ -9,9 +9,9 @@ const ICONS = { grad: GraduationCap, building: Building2, branch: GitBranch };
 
 // Per-item color themes
 const ITEM_THEMES = [
-  { accent: "gold", glow: "rgba(250, 204, 21, 0.4)", gradient: "from-yellow-500/20 via-amber-500/10 to-orange-500/20" },
-  { accent: "cyan", glow: "rgba(0, 240, 255, 0.4)", gradient: "from-cyan-500/20 via-blue-500/10 to-purple-500/20" },
-  { accent: "emerald", glow: "rgba(16, 185, 129, 0.4)", gradient: "from-emerald-500/20 via-teal-500/10 to-cyan-500/20" },
+  { accent: "gold", glow: "rgba(250, 204, 21, 0.4)", gradient: "linear-gradient(to right, rgba(250,204,21,0.28), rgba(245,158,11,0.08), rgba(249,115,22,0.22))" },
+  { accent: "cyan", glow: "rgba(0, 240, 255, 0.4)", gradient: "linear-gradient(to right, rgba(0,240,255,0.24), rgba(59,130,246,0.08), rgba(168,85,247,0.22))" },
+  { accent: "emerald", glow: "rgba(16, 185, 129, 0.4)", gradient: "linear-gradient(to right, rgba(16,185,129,0.24), rgba(20,184,166,0.08), rgba(0,240,255,0.2))" },
 ];
 
 export default function Experience() {
@@ -54,7 +54,7 @@ export default function Experience() {
         </Reveal>
 
         {/* Timeline container */}
-        <div ref={timelineRef} className="relative w-full min-w-0 pl-6 sm:pl-10" style={{ opacity: isVisible ? 1 : 0, transform: isVisible ? "translateY(0)" : "translateY(30px)" }}>
+        <div ref={timelineRef} className="relative w-full min-w-0" style={{ opacity: isVisible ? 1 : 0, transform: isVisible ? "translateY(0)" : "translateY(30px)" }}>
           {/* Vertical line with animated gradient */}
           <motion.div
             className="absolute left-[5px] sm:left-[9px] top-2 bottom-2 w-px"
@@ -63,41 +63,20 @@ export default function Experience() {
             style={{ background: "linear-gradient(to bottom, rgba(0,240,255,0.6), rgba(168,85,247,0.4), rgba(16,185,129,0.6))" }}
           />
 
-          {/* Floating particles along timeline */}
-          <motion.div
-            className="absolute left-[5px] sm:left-[9px] top-0 bottom-0 w-px pointer-events-none"
-            animate={reducedMotion ? {} : { opacity: [0.3, 0.7, 0.3] }}
-            transition={{ duration: 3, repeat: Infinity, ease: "easeInOut" }}
-          >
-            {[...Array(8)].map((_, idx) => (
-              <motion.div
-                key={idx}
-                className="absolute w-1.5 h-1.5 rounded-full"
-                style={{
-                  left: "-3px",
-                  top: `${10 + idx * 11}%`,
-                  background: idx % 3 === 0 ? "rgba(0,240,255,0.8)" : idx % 3 === 1 ? "rgba(250,204,21,0.8)" : "rgba(16,185,129,0.8)",
-                }}
-                animate={reducedMotion ? {} : { scale: [0.2, 1, 0.2], opacity: [0.2, 1, 0.2] }}
-                transition={{ duration: 2 + idx * 0.3, repeat: Infinity, delay: idx * 0.25, ease: "easeInOut" }}
-              />
-            ))}
-          </motion.div>
-
           <div className="space-y-8 sm:space-y-10">
             {TIMELINE.map((item, i) => {
               const Icon = ICONS[item.icon];
               const theme = ITEM_THEMES[i % ITEM_THEMES.length];
               const isGrad = item.graduate;
               const themeOverride = isGrad
-                ? { accent: "gold", glow: "rgba(250, 204, 21, 0.4)", gradient: "from-yellow-500/20 via-amber-500/10 to-orange-500/20" }
+                ? { accent: "gold", glow: "rgba(250, 204, 21, 0.4)", gradient: "linear-gradient(to right, rgba(250,204,21,0.28), rgba(245,158,11,0.08), rgba(249,115,22,0.22))" }
                 : theme;
               return (
                 <Reveal key={item.title} delay={i * 0.08}>
-                  <div className="relative" data-testid={`timeline-item-${i}`}>
+                  <div className="relative pl-5 sm:pl-8" data-testid={`timeline-item-${i}`}>
                     {/* Timeline dot with animated glow */}
                     <motion.div
-                      className={`absolute -left-6 sm:-left-10 top-4 sm:top-5 w-3.5 h-3.5 sm:w-5 sm:h-5 rounded-full border-2 flex items-center justify-center relative ${
+                      className={`absolute left-0 top-4 sm:top-5 -translate-x-1/2 w-3.5 h-3.5 sm:w-5 sm:h-5 rounded-full border-2 flex items-center justify-center ${
                         isGrad
                           ? "border-yellow-400 bg-yellow-400/20"
                           : "border-cyan-400 bg-cyan-400/20"
@@ -114,7 +93,7 @@ export default function Experience() {
                       {/* Pulse ring */}
                       <motion.div
                         className="absolute inset-0 rounded-full pointer-events-none"
-                        animate={reducedMotion ? {} : { scale: [1, 2], opacity: [0.5, 0] }}
+                        animate={reducedMotion ? {} : { scale: [1, 1.6], opacity: [0.5, 0] }}
                         transition={{ duration: 2, repeat: Infinity, delay: i * 0.3, ease: "easeOut" }}
                         style={{ border: `2px solid ${isGrad ? "rgba(250,204,21,0.6)" : "rgba(0,240,255,0.6)"}` }}
                       />
@@ -129,7 +108,7 @@ export default function Experience() {
                       }}
                       whileTap={{ scale: 0.98 }}
                       transition={{ type: "spring", stiffness: 300, damping: 22 }}
-                      className={`group relative h-full min-w-0 glass rounded-2xl border p-4 sm:p-6 transition-all duration-300 flex flex-col overflow-hidden`}
+                      className={`group relative h-full min-w-0 max-w-full glass rounded-2xl border p-4 sm:p-6 transition-all duration-300 flex flex-col overflow-hidden`}
                       style={{
                         borderColor: isGrad ? "rgba(250,204,21,0.2)" : "rgba(0,240,255,0.15)",
                         boxShadow: `inset 0 1px 0 rgba(255,255,255,0.05)`,
@@ -176,7 +155,7 @@ export default function Experience() {
                         initial={{ opacity: 0, x: -20 }}
                         animate={{ opacity: 1, x: 0 }}
                         transition={{ delay: 0.1 + i * 0.05, duration: 0.4 }}
-                        className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4 mb-2 sm:mb-3 relative z-10"
+                        className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4 mb-2 sm:mb-3 relative z-10 min-w-0"
                       >
                         <div className="flex items-center gap-2 sm:gap-3 min-w-0">
                           <motion.div
@@ -206,7 +185,7 @@ export default function Experience() {
                           animate={{ opacity: 1, scale: 1, rotate: 0 }}
                           transition={{ type: "spring", stiffness: 300, damping: 15, delay: 0.2 + i * 0.05 }}
                           whileHover={{ scale: 1.05, rotate: 2 }}
-                          className={`self-start max-w-full rounded-full border px-2.5 sm:px-3 py-0.5 sm:py-1 font-mono2 text-[9px] sm:text-[10px] tracking-widest uppercase shrink-0 touch-target ${
+                          className={`self-start max-w-full rounded-full border px-2.5 sm:px-3 py-0.5 sm:py-1 font-mono2 text-[9px] sm:text-[10px] tracking-widest uppercase shrink-0 ${
                             isGrad
                               ? "border-yellow-400/50 text-yellow-300 bg-yellow-400/10"
                               : "border-cyan-400/40 text-cyan-300 bg-cyan-400/5"
@@ -260,7 +239,7 @@ export default function Experience() {
                             >
                               <Check />
                             </motion.div>
-                            <span>{p}</span>
+                            <span className="min-w-0 break-words">{p}</span>
                           </motion.li>
                         ))}
                       </motion.ul>

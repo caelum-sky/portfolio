@@ -72,7 +72,7 @@ export default function Footer({ onNavigate }) {
           <motion.div
             whileHover={{ scale: 1.02 }}
             transition={{ type: "spring", stiffness: 300, damping: 22 }}
-            className="relative rounded-2xl border border-cyan-500/15 bg-white/[0.02] p-2 overflow-hidden touch-target"
+            className="relative rounded-2xl border border-cyan-500/15 bg-white/[0.02] p-2 overflow-hidden"
           >
             <FooterGlobe />
             <motion.div

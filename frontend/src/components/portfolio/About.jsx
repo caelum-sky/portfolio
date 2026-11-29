@@ -46,11 +46,6 @@ export default function About() {
     triggerOnce: true,
   });
 
-  // Subtle parallax for ambient glows based on scroll
-  useEffect(() => {
-    if (reducedMotion || !sectionRef.current) return;
-  }, [scrollProgress, reducedMotion]);
-
   return (
     <section
       id="about"
@@ -96,7 +91,7 @@ export default function About() {
               <motion.div
                 whileHover={{ scale: 1.02, borderColor: "rgba(250,204,21,0.6)" }}
                 transition={{ type: "spring", stiffness: 300, damping: 20 }}
-                className="flex items-center gap-3 rounded-xl border border-yellow-400/30 bg-yellow-400/5 px-3 sm:px-4 py-2.5 sm:py-3 mb-5 sm:mb-6 w-full sm:w-auto sm:inline-flex touch-target"
+                className="flex items-center gap-3 rounded-xl border border-yellow-400/30 bg-yellow-400/5 px-3 sm:px-4 py-2.5 sm:py-3 mb-5 sm:mb-6 w-full sm:w-auto sm:inline-flex"
               >
                 <motion.span
                   animate={reducedMotion ? {} : { rotate: [0, 5, -5, 0] }}
@@ -166,7 +161,7 @@ export default function About() {
                       }}
                       whileTap={{ scale: 0.98 }}
                       transition={{ type: "spring", stiffness: 300, damping: 20 }}
-                      className="glass border rounded-xl px-2 py-3 sm:p-4 text-center min-w-0 relative overflow-hidden touch-target"
+                      className="glass border rounded-xl px-2 py-3 sm:p-4 text-center min-w-0 relative overflow-hidden"
                       style={{
                         borderColor: theme === "gold" ? "rgba(250,204,21,0.15)" : "rgba(0,240,255,0.15)",
                       }}
@@ -300,7 +295,7 @@ export default function About() {
               <motion.div
                 whileHover={{ y: -2, boxShadow: "0 20px 60px rgba(0,0,0,0.3), 0 0 40px rgba(0,240,255,0.1)" }}
                 transition={{ type: "spring", stiffness: 200, damping: 20 }}
-                className="glass border border-cyan-500/20 rounded-xl overflow-hidden mb-6 sm:mb-8 w-full max-w-full relative touch-target"
+                className="glass border border-cyan-500/20 rounded-xl overflow-hidden mb-6 sm:mb-8 w-full max-w-full relative"
               >
                 {/* Floating corner accents */}
                 <motion.div
@@ -425,7 +420,7 @@ export default function About() {
                           }}
                           whileTap={{ scale: 0.95 }}
                           transition={{ type: "spring", stiffness: 400, damping: 18 }}
-                          className={`rounded-full border px-2.5 sm:px-3 py-0.5 sm:py-1 font-mono2 text-[10px] sm:text-[11px] ${TAG_COLORS[g.color]} cursor-default touch-target`}
+                          className={`rounded-full border px-2.5 sm:px-3 py-0.5 sm:py-1 font-mono2 text-[10px] sm:text-[11px] ${TAG_COLORS[g.color]} cursor-default`}
                         >
                           {t}
                         </motion.span>

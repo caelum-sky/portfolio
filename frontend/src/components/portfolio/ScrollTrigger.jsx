@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useCallback } from "react";
+import { useEffect, useRef, useState, useCallback, useMemo } from "react";
 import { useReducedMotion } from "./Section";
 
 /**
@@ -144,4 +144,3 @@ export function useStaggeredReveal(count, { delay = 0.1, startDelay = 0 } = {}) 
   return { ref, isVisible, delays };
 }
 
-import { useMemo } from "react";

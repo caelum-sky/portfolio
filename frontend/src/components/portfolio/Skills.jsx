@@ -1,4 +1,4 @@
-import { useRef, useEffect } from "react";
+import { useRef } from "react";
 import { motion } from "framer-motion";
 import { Wand2, Layers, Smartphone, Brain, ShieldCheck, GitBranch } from "lucide-react";
 import { Reveal, SectionHead } from "./Section";
@@ -31,11 +31,6 @@ export default function Skills() {
     threshold: Array.from({ length: 21 }, (_, i) => i / 20),
     triggerOnce: false,
   });
-
-  // Subtle parallax for the ambient glow
-  useEffect(() => {
-    if (reducedMotion || !sectionRef.current) return;
-  }, [progress, reducedMotion]);
 
   return (
     <section

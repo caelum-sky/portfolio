@@ -268,7 +268,7 @@ export default function Contact() {
               <motion.form
                 onSubmit={submit}
                 noValidate
-                className="glass border border-cyan-500/20 rounded-2xl p-5 sm:p-8 space-y-4 sm:space-y-5 relative overflow-hidden touch-target"
+                className="glass border border-cyan-500/20 rounded-2xl p-5 sm:p-8 space-y-4 sm:space-y-5 relative overflow-hidden"
                 data-testid="contact-form"
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
