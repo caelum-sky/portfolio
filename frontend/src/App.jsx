@@ -89,17 +89,32 @@ function App() {
     const el = document.getElementById(id);
     if (!el) return;
 
-    // On mobile/touch devices, use native scroll for better performance on low-spec devices
+    // On mobile/touch devices, use native scroll for better performance on low-spec devices.
+    // Many older Android WebViews / iOS < 15.4 ignore the options form of scrollTo,
+    // in which case the target position is parsed as NaN and nothing scrolls at all.
+    // So: try the options form, then verify it actually moved, and hard-fall-back to
+    // an instant jump if it didn't.
     if (IS_TOUCH) {
-      // Calculate offset for navbar height (70px)
       const navbarHeight = 70;
-      const elementPosition = el.getBoundingClientRect().top + window.scrollY;
-      const offsetPosition = elementPosition - navbarHeight;
+      const startY = window.scrollY;
+      const targetY = Math.max(0, el.getBoundingClientRect().top + startY - navbarHeight);
 
-      window.scrollTo({
-        top: offsetPosition,
-        behavior: "smooth"
-      });
+      try {
+        window.scrollTo({ top: targetY, behavior: "smooth" });
+      } catch {
+        /* fall through to the check below */
+      }
+
+      // If the browser ignored the options object, snap (or use the legacy signature).
+      window.setTimeout(() => {
+        if (Math.abs(window.scrollY - startY) < 2 && Math.abs(window.scrollY - targetY) > 2) {
+          try {
+            window.scrollTo({ top: targetY, behavior: "auto" });
+          } catch {
+            window.scrollTo(0, targetY); // legacy signature
+          }
+        }
+      }, 50);
     } else if (lenisRef.current) {
       lenisRef.current.scrollTo(el, { offset: -70, duration: 1.4 });
     } else {
