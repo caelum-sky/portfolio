@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Menu, X, Terminal } from "lucide-react";
 
@@ -41,10 +41,29 @@ export default function Navbar({ entered, onNavigate, onAsk }) {
     return () => observers.forEach((o) => o?.disconnect());
   }, [entered]);
 
-  const go = (id) => {
+  const go = useCallback((id) => {
     setOpen(false);
-    onNavigate(id);
-  };
+    // Use setTimeout to allow the drawer to close animation to start
+    // before triggering navigation - helps on low-spec devices
+    requestAnimationFrame(() => {
+      onNavigate(id);
+    });
+  }, [onNavigate]);
+
+  const handleMenuToggle = useCallback(() => {
+    setOpen((v) => !v);
+  }, []);
+
+  const handleMobileLinkClick = useCallback((id) => {
+    go(id);
+  }, [go]);
+
+  const handleMobileAskClick = useCallback(() => {
+    setOpen(false);
+    requestAnimationFrame(() => {
+      onAsk();
+    });
+  }, [onAsk]);
 
   return (
     <motion.header
@@ -61,7 +80,7 @@ export default function Navbar({ entered, onNavigate, onAsk }) {
         <button
           data-testid="nav-logo"
           onClick={() => go("home")}
-          className="font-mono2 text-sm font-bold text-white tracking-tight hover:text-cyan-300 transition-colors relative group"
+          className="font-mono2 text-sm font-bold text-white tracking-tight hover:text-cyan-300 transition-colors relative group touch-target"
         >
           JSD<span className="text-cyan-400">://</span>
           <span className="absolute -bottom-0.5 left-0 w-0 h-px bg-cyan-400 transition-all duration-300 group-hover:w-full" />
@@ -74,7 +93,7 @@ export default function Navbar({ entered, onNavigate, onAsk }) {
               key={l.id}
               data-testid={`nav-link-${l.id}`}
               onClick={() => go(l.id)}
-              className="relative font-mono2 text-xs tracking-widest uppercase transition-colors group"
+              className="relative font-mono2 text-xs tracking-widest uppercase transition-colors group touch-target"
             >
               <span className={`transition-colors ${activeId === l.id ? "text-cyan-300" : "text-slate-400 group-hover:text-cyan-300"}`}>
                 {l.label}
@@ -91,7 +110,7 @@ export default function Navbar({ entered, onNavigate, onAsk }) {
           <button
             data-testid="nav-ask-button"
             onClick={onAsk}
-            className="inline-flex items-center gap-2 rounded-full border border-cyan-400/40 bg-cyan-400/10 px-4 py-1.5 font-mono2 text-xs tracking-widest uppercase text-cyan-200 hover:bg-cyan-400/20 transition-all hover:border-cyan-400/70 hover:shadow-[0_0_15px_rgba(0,240,255,0.2)]"
+            className="inline-flex items-center gap-2 rounded-full border border-cyan-400/40 bg-cyan-400/10 px-4 py-1.5 font-mono2 text-xs tracking-widest uppercase text-cyan-200 hover:bg-cyan-400/20 transition-all hover:border-cyan-400/70 hover:shadow-[0_0_15px_rgba(0,240,255,0.2)] touch-target"
           >
             <Terminal className="w-3.5 h-3.5" />
             Ask AI
@@ -101,8 +120,8 @@ export default function Navbar({ entered, onNavigate, onAsk }) {
         {/* Mobile hamburger */}
         <button
           data-testid="nav-menu-toggle"
-          className="md:hidden w-10 h-10 flex items-center justify-center rounded-lg border border-white/10 bg-white/[0.04] text-slate-300 hover:text-cyan-300 hover:border-cyan-400/40 transition-all active:scale-95"
-          onClick={() => setOpen((v) => !v)}
+          className="md:hidden w-10 h-10 flex items-center justify-center rounded-lg border border-white/10 bg-white/[0.04] text-slate-300 hover:text-cyan-300 hover:border-cyan-400/40 transition-all active:scale-95 touch-target"
+          onClick={handleMenuToggle}
           aria-label="Toggle menu"
         >
           <AnimatePresence mode="wait" initial={false}>
@@ -131,15 +150,16 @@ export default function Navbar({ entered, onNavigate, onAsk }) {
         </button>
       </div>
 
-      {/* Mobile dropdown menu */}
+      {/* Mobile dropdown menu - Using transform-based animation instead of height for better touch handling */}
       <AnimatePresence>
         {open && (
           <motion.div
-            initial={{ height: 0, opacity: 0 }}
-            animate={{ height: "auto", opacity: 1 }}
-            exit={{ height: 0, opacity: 0 }}
-            transition={{ duration: 0.3, ease: EASE }}
-            className="md:hidden overflow-hidden glass border-t border-cyan-500/10"
+            initial={{ opacity: 0, y: -10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -10 }}
+            transition={{ duration: 0.25, ease: EASE }}
+            className="md:hidden glass border-t border-cyan-500/10"
+            style={{ willChange: 'transform, opacity' }}
           >
             <motion.div
               className="px-4 py-3 flex flex-col gap-1"
@@ -147,7 +167,7 @@ export default function Navbar({ entered, onNavigate, onAsk }) {
               animate="visible"
               exit="hidden"
               variants={{
-                visible: { transition: { staggerChildren: 0.05, delayChildren: 0.05 } },
+                visible: { transition: { staggerChildren: 0.04, delayChildren: 0.04 } },
                 hidden: {},
               }}
             >
@@ -157,10 +177,10 @@ export default function Navbar({ entered, onNavigate, onAsk }) {
                   data-testid={`nav-mobile-link-${l.id}`}
                   variants={{
                     hidden: { x: -16, opacity: 0 },
-                    visible: { x: 0, opacity: 1, transition: { duration: 0.3, ease: EASE } },
+                    visible: { x: 0, opacity: 1, transition: { duration: 0.25, ease: EASE } },
                   }}
-                  onClick={() => go(l.id)}
-                  className={`text-left w-full flex items-center justify-between rounded-lg px-3 py-2.5 font-mono2 text-sm tracking-widest uppercase transition-all ${
+                  onClick={() => handleMobileLinkClick(l.id)}
+                  className={`text-left w-full flex items-center justify-between rounded-lg px-3 py-3 font-mono2 text-sm tracking-widest uppercase transition-all touch-target ${
                     activeId === l.id
                       ? "text-cyan-300 bg-cyan-400/10 border border-cyan-400/20"
                       : "text-slate-300 hover:text-cyan-300 hover:bg-white/[0.04]"
@@ -176,10 +196,10 @@ export default function Navbar({ entered, onNavigate, onAsk }) {
                 data-testid="nav-mobile-ask-button"
                 variants={{
                   hidden: { x: -16, opacity: 0 },
-                  visible: { x: 0, opacity: 1, transition: { duration: 0.3, ease: EASE } },
+                  visible: { x: 0, opacity: 1, transition: { duration: 0.25, ease: EASE } },
                 }}
-                onClick={() => { setOpen(false); onAsk(); }}
-                className="flex items-center gap-2 mt-1 rounded-lg px-3 py-2.5 font-mono2 text-sm tracking-widest uppercase text-cyan-300 bg-cyan-400/10 border border-cyan-400/20 hover:bg-cyan-400/15 transition-all"
+                onClick={handleMobileAskClick}
+                className="flex items-center gap-2 mt-1 rounded-lg px-3 py-3 font-mono2 text-sm tracking-widest uppercase text-cyan-300 bg-cyan-400/10 border border-cyan-400/20 hover:bg-cyan-400/15 transition-all touch-target"
               >
                 <Terminal className="w-4 h-4" />
                 Ask AI

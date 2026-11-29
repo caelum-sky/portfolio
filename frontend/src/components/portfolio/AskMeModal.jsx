@@ -114,7 +114,7 @@ export default function AskMeModal({ open, onClose }) {
                 data-testid="ama-close-button"
                 onClick={onClose}
                 aria-label="Close"
-                className="w-7 h-7 flex items-center justify-center rounded-full border border-white/10 text-slate-500 hover:text-cyan-300 hover:border-cyan-400/40 transition-all active:scale-90"
+                className="w-7 h-7 flex items-center justify-center rounded-full border border-white/10 text-slate-500 hover:text-cyan-300 hover:border-cyan-400/40 transition-all active:scale-90 touch-target"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
@@ -149,7 +149,7 @@ export default function AskMeModal({ open, onClose }) {
                     data-testid={`ama-question-${item.id}`}
                     disabled={typing}
                     onClick={() => ask(item.q, item.a)}
-                    className="rounded-full border border-cyan-400/30 bg-cyan-400/5 px-3 py-1.5 font-mono2 text-[10px] sm:text-[11px] text-cyan-200 hover:bg-cyan-400/15 transition-colors disabled:opacity-40 whitespace-nowrap active:scale-95"
+                    className="rounded-full border border-cyan-400/30 bg-cyan-400/5 px-3 py-1.5 font-mono2 text-[10px] sm:text-[11px] text-cyan-200 hover:bg-cyan-400/15 transition-colors disabled:opacity-40 whitespace-nowrap active:scale-95 touch-target"
                   >
                     {item.q}
                   </button>
@@ -176,7 +176,7 @@ export default function AskMeModal({ open, onClose }) {
                 type="submit"
                 disabled={typing}
                 aria-label="Send question"
-                className="w-8 h-8 flex items-center justify-center rounded-full border border-cyan-400/30 text-cyan-300 hover:text-cyan-100 hover:bg-cyan-400/10 transition-all disabled:opacity-40 shrink-0 active:scale-90"
+                className="w-8 h-8 flex items-center justify-center rounded-full border border-cyan-400/30 text-cyan-300 hover:text-cyan-100 hover:bg-cyan-400/10 transition-all disabled:opacity-40 shrink-0 active:scale-90 touch-target"
               >
                 <Send className="w-3.5 h-3.5" />
               </button>

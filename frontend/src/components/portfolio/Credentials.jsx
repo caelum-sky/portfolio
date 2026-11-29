@@ -130,7 +130,7 @@ export function Certifications() {
                         data-testid={`cert-download-${i}`}
                         href={c.download}
                         download={c.downloadName}
-                        className="inline-flex items-center gap-1 sm:gap-1.5 font-mono2 text-[10px] sm:text-xs text-slate-300 hover:text-cyan-300 transition-colors active:scale-95"
+                        className="inline-flex items-center gap-1 sm:gap-1.5 font-mono2 text-[10px] sm:text-xs text-slate-300 hover:text-cyan-300 transition-colors active:scale-95 touch-target"
                       >
                         <Download className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
                         Certificate

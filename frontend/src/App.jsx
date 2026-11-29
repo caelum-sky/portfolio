@@ -88,7 +88,19 @@ function App() {
   const scrollTo = useCallback((id) => {
     const el = document.getElementById(id);
     if (!el) return;
-    if (lenisRef.current) {
+
+    // On mobile/touch devices, use native scroll for better performance on low-spec devices
+    if (IS_TOUCH) {
+      // Calculate offset for navbar height (70px)
+      const navbarHeight = 70;
+      const elementPosition = el.getBoundingClientRect().top + window.scrollY;
+      const offsetPosition = elementPosition - navbarHeight;
+
+      window.scrollTo({
+        top: offsetPosition,
+        behavior: "smooth"
+      });
+    } else if (lenisRef.current) {
       lenisRef.current.scrollTo(el, { offset: -70, duration: 1.4 });
     } else {
       el.scrollIntoView({ behavior: "smooth" });

@@ -41,7 +41,7 @@ export default function Footer({ onNavigate }) {
                   target={s.href.startsWith("mailto") ? undefined : "_blank"}
                   rel="noopener noreferrer"
                   aria-label={s.label}
-                  className="w-9 h-9 rounded-full border border-cyan-500/25 bg-white/[0.03] flex items-center justify-center text-slate-400 hover:text-cyan-300 hover:border-cyan-400/50 hover:shadow-[0_0_12px_rgba(0,240,255,0.2)] transition-all active:scale-90"
+                  className="w-9 h-9 rounded-full border border-cyan-500/25 bg-white/[0.03] flex items-center justify-center text-slate-400 hover:text-cyan-300 hover:border-cyan-400/50 hover:shadow-[0_0_12px_rgba(0,240,255,0.2)] transition-all active:scale-90 touch-target"
                 >
                   <Icon className="w-4 h-4" />
                 </a>
@@ -51,7 +51,7 @@ export default function Footer({ onNavigate }) {
               data-testid="back-to-top-button"
               onClick={() => onNavigate("home")}
               aria-label="Back to top"
-              className="w-9 h-9 rounded-full border border-cyan-400/40 bg-cyan-400/10 flex items-center justify-center text-cyan-300 hover:bg-cyan-400/20 hover:shadow-[0_0_15px_rgba(0,240,255,0.3)] transition-all active:scale-90"
+              className="w-9 h-9 rounded-full border border-cyan-400/40 bg-cyan-400/10 flex items-center justify-center text-cyan-300 hover:bg-cyan-400/20 hover:shadow-[0_0_15px_rgba(0,240,255,0.3)] transition-all active:scale-90 touch-target"
             >
               <ArrowUp className="w-4 h-4" />
             </button>

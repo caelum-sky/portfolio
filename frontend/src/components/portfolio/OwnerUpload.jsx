@@ -127,7 +127,7 @@ export default function OwnerUpload({ open, onClose }) {
                 data-testid="owner-close-button"
                 onClick={handleClose}
                 aria-label="Close"
-                className="w-7 h-7 flex items-center justify-center rounded-full border border-white/10 text-slate-500 hover:text-cyan-300 hover:border-cyan-400/40 transition-all"
+                className="w-7 h-7 flex items-center justify-center rounded-full border border-white/10 text-slate-500 hover:text-cyan-300 hover:border-cyan-400/40 transition-all touch-target"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
@@ -173,7 +173,7 @@ export default function OwnerUpload({ open, onClose }) {
                   data-testid="owner-upload-photo-button"
                   onClick={() => upload("photo", photo)}
                   disabled={busy !== ""}
-                  className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-cyan-400 to-blue-600 px-5 py-2 font-mono2 text-xs font-bold text-[#030509] disabled:opacity-50 active:scale-95 transition-transform"
+                  className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-cyan-400 to-blue-600 px-5 py-2 font-mono2 text-xs font-bold text-[#030509] disabled:opacity-50 active:scale-95 transition-transform touch-target"
                 >
                   {busy === "photo" ? (
                     <Loader2 className="w-3.5 h-3.5 animate-spin" />

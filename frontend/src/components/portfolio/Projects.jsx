@@ -87,7 +87,7 @@ export default function Projects() {
                           href={l.href}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 sm:gap-1.5 font-mono2 text-[10px] sm:text-xs text-slate-300 hover:text-cyan-300 transition-colors"
+                          className="inline-flex items-center gap-1 sm:gap-1.5 font-mono2 text-[10px] sm:text-xs text-slate-300 hover:text-cyan-300 transition-colors touch-target"
                         >
                           {l.label === "Code" ? (
                             <Github className="w-3 h-3 sm:w-3.5 sm:h-3.5" />

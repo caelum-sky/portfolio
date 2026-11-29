@@ -54,7 +54,7 @@ export default function WelcomeGate({ onEnter }) {
       <button
         data-testid="skip-intro-button"
         onClick={onEnter}
-        className="absolute top-5 sm:top-6 right-4 sm:right-6 font-mono2 text-[10px] sm:text-xs tracking-widest text-slate-500 hover:text-cyan-300 transition-colors uppercase px-3 py-1.5 rounded-full border border-white/10 hover:border-cyan-400/30 bg-white/[0.03] hover:bg-cyan-400/5"
+        className="absolute top-5 sm:top-6 right-4 sm:right-6 font-mono2 text-[10px] sm:text-xs tracking-widest text-slate-500 hover:text-cyan-300 transition-colors uppercase px-3 py-1.5 rounded-full border border-white/10 hover:border-cyan-400/30 bg-white/[0.03] hover:bg-cyan-400/5 touch-target"
       >
         Skip ⟶
       </button>
@@ -90,7 +90,7 @@ export default function WelcomeGate({ onEnter }) {
           initial={{ opacity: 0, y: 16 }}
           animate={ready ? { opacity: 1, y: 0 } : {}}
           transition={{ duration: 0.5, ease: EASE }}
-          className="group mt-4 sm:mt-6 inline-flex items-center gap-2 sm:gap-3 rounded-full border border-cyan-400/50 bg-cyan-400/10 px-6 sm:px-8 py-2.5 sm:py-3 font-mono2 text-xs sm:text-sm tracking-widest text-cyan-200 uppercase transition-all hover:bg-cyan-400/20 hover:border-cyan-300 hover:shadow-[0_0_25px_rgba(0,240,255,0.2)] active:scale-95"
+          className="group mt-4 sm:mt-6 inline-flex items-center gap-2 sm:gap-3 rounded-full border border-cyan-400/50 bg-cyan-400/10 px-6 sm:px-8 py-2.5 sm:py-3 font-mono2 text-xs sm:text-sm tracking-widest text-cyan-200 uppercase transition-all hover:bg-cyan-400/20 hover:border-cyan-300 hover:shadow-[0_0_25px_rgba(0,240,255,0.2)] active:scale-95 touch-target"
         >
           Enter Portfolio
           <ArrowRight className="w-3.5 h-3.5 sm:w-4 sm:h-4 transition-transform group-hover:translate-x-1" />
