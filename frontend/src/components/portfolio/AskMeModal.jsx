@@ -141,15 +141,15 @@ export default function AskMeModal({ open, onClose }) {
             </div>
 
             {/* Quick question chips — scrollable horizontally on mobile */}
-            <div className="px-4 pb-2 overflow-x-auto overscroll-contain">
-              <div className="flex gap-2 pb-1" style={{ width: "max-content", maxWidth: "100%" }}>
+            <div className="px-4 pb-3 sm:pb-2 overflow-x-auto overscroll-contain" aria-label="Suggested questions">
+              <div className="flex w-max min-w-full gap-2 sm:w-full sm:flex-wrap">
                 {AMA.slice(0, 5).map((item) => (
                   <button
                     key={item.id}
                     data-testid={`ama-question-${item.id}`}
                     disabled={typing}
                     onClick={() => ask(item.q, item.a)}
-                    className="rounded-full border border-cyan-400/30 bg-cyan-400/5 px-3 py-1.5 font-mono2 text-[10px] sm:text-[11px] text-cyan-200 hover:bg-cyan-400/15 transition-colors disabled:opacity-40 whitespace-nowrap active:scale-95 touch-target"
+                    className="shrink-0 rounded-full border border-cyan-400/30 bg-cyan-400/5 px-3 py-1.5 font-mono2 text-[10px] sm:text-[11px] text-cyan-200 hover:bg-cyan-400/15 transition-colors disabled:opacity-40 whitespace-nowrap active:scale-95 touch-target"
                   >
                     {item.q}
                   </button>

@@ -54,7 +54,7 @@ export default function Experience() {
         </Reveal>
 
         {/* Timeline container */}
-        <div ref={timelineRef} className="relative pl-6 sm:pl-10" style={{ opacity: isVisible ? 1 : 0, transform: isVisible ? "translateY(0)" : "translateY(30px)" }}>
+        <div ref={timelineRef} className="relative w-full min-w-0 pl-6 sm:pl-10" style={{ opacity: isVisible ? 1 : 0, transform: isVisible ? "translateY(0)" : "translateY(30px)" }}>
           {/* Vertical line with animated gradient */}
           <motion.div
             className="absolute left-[5px] sm:left-[9px] top-2 bottom-2 w-px"
@@ -129,7 +129,7 @@ export default function Experience() {
                       }}
                       whileTap={{ scale: 0.98 }}
                       transition={{ type: "spring", stiffness: 300, damping: 22 }}
-                      className={`group relative h-full glass rounded-2xl border p-4 sm:p-6 transition-all duration-300 flex flex-col overflow-hidden`}
+                      className={`group relative h-full min-w-0 glass rounded-2xl border p-4 sm:p-6 transition-all duration-300 flex flex-col overflow-hidden`}
                       style={{
                         borderColor: isGrad ? "rgba(250,204,21,0.2)" : "rgba(0,240,255,0.15)",
                         boxShadow: `inset 0 1px 0 rgba(255,255,255,0.05)`,
@@ -176,7 +176,7 @@ export default function Experience() {
                         initial={{ opacity: 0, x: -20 }}
                         animate={{ opacity: 1, x: 0 }}
                         transition={{ delay: 0.1 + i * 0.05, duration: 0.4 }}
-                        className="flex flex-col xs:flex-row xs:flex-wrap xs:items-start xs:justify-between gap-2 sm:gap-3 mb-2 sm:mb-3 relative z-10"
+                        className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4 mb-2 sm:mb-3 relative z-10"
                       >
                         <div className="flex items-center gap-2 sm:gap-3 min-w-0">
                           <motion.div
@@ -197,7 +197,7 @@ export default function Experience() {
                               style={{ border: `1px solid ${isGrad ? "rgba(250,204,21,0.5)" : "rgba(0,240,255,0.5)"}` }}
                             />
                           </motion.div>
-                          <h3 className="font-display text-base sm:text-lg lg:text-xl font-bold text-white leading-snug">
+                          <h3 className="min-w-0 break-words font-display text-base sm:text-lg lg:text-xl font-bold text-white leading-snug">
                             {item.title}
                           </h3>
                         </div>
@@ -206,7 +206,7 @@ export default function Experience() {
                           animate={{ opacity: 1, scale: 1, rotate: 0 }}
                           transition={{ type: "spring", stiffness: 300, damping: 15, delay: 0.2 + i * 0.05 }}
                           whileHover={{ scale: 1.05, rotate: 2 }}
-                          className={`self-start rounded-full border px-2.5 sm:px-3 py-0.5 sm:py-1 font-mono2 text-[9px] sm:text-[10px] tracking-widest uppercase shrink-0 touch-target ${
+                          className={`self-start max-w-full rounded-full border px-2.5 sm:px-3 py-0.5 sm:py-1 font-mono2 text-[9px] sm:text-[10px] tracking-widest uppercase shrink-0 touch-target ${
                             isGrad
                               ? "border-yellow-400/50 text-yellow-300 bg-yellow-400/10"
                               : "border-cyan-400/40 text-cyan-300 bg-cyan-400/5"
