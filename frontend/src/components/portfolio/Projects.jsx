@@ -1,8 +1,8 @@
 import { useRef } from "react";
 import { motion } from "framer-motion";
 import { HardHat, Truck, CalendarCheck, GraduationCap, Github, ArrowUpRight, Sparkles, Layers, Database, Globe, Zap } from "lucide-react";
-import { Reveal, SectionHead } from "./Section";
-import { useScrollTrigger, useReducedMotion } from "./ScrollTrigger";
+import { SectionHead } from "./Section";
+import { useReducedMotion } from "./ScrollTrigger";
 import { PROJECTS } from "../../data/portfolio";
 
 const ICONS = { helmet: HardHat, truck: Truck, calendar: CalendarCheck, school: GraduationCap };
@@ -19,10 +19,6 @@ const PROJECT_THEMES = [
 export default function Projects() {
   const reducedMotion = useReducedMotion();
   const sectionRef = useRef(null);
-  const { ref: gridRef, isVisible, progress } = useScrollTrigger({
-    threshold: Array.from({ length: 21 }, (_, i) => i / 20),
-    triggerOnce: false,
-  });
 
   return (
     <section
@@ -31,35 +27,35 @@ export default function Projects() {
       className="relative py-20 sm:py-28 overflow-hidden"
       data-testid="projects-section"
     >
-      {/* Ambient glow with parallax */}
+      {/* Ambient glow */}
       <motion.div
-        style={{ x: progress ? progress * 20 : 0, y: progress ? progress * -30 : 0 }}
-        animate={reducedMotion ? {} : { x: [0, 15, 0], y: [0, -15, 0] }}
-        transition={{ duration: 10, repeat: Infinity, ease: "easeInOut" }}
         className="absolute right-0 bottom-1/3 w-96 h-96 rounded-full bg-blue-500/5 blur-[130px] pointer-events-none"
       />
 
       <div className="max-w-6xl mx-auto px-4 sm:px-5">
-        <Reveal>
-          <SectionHead
-            index="04"
-            eyebrow="Portfolio"
-            title="Projects"
-            sub="Full-stack systems I've built and shipped — campus information systems, marketplace, fleet management, and booking."
-          />
-        </Reveal>
+        <SectionHead
+          index="04"
+          eyebrow="Portfolio"
+          title="Projects"
+          sub="Full-stack systems I've built and shipped — campus information systems, marketplace, fleet management, and booking."
+        />
 
         {/* Grid: 1 col on xs, 2 col on sm–lg, 4 col on xl */}
         <div
-          ref={gridRef}
           className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 sm:gap-5 lg:gap-6"
-          style={{ opacity: isVisible ? 1 : 0, transform: isVisible ? "translateY(0)" : "translateY(40px)" }}
+          style={{ opacity: 1, transform: "translateY(0)" }}
         >
           {PROJECTS.map((p, i) => {
             const Icon = ICONS[p.icon] || HardHat;
             const theme = PROJECT_THEMES[i % PROJECT_THEMES.length];
             return (
-              <Reveal key={p.title} delay={i * 0.08} className="h-full">
+              <motion.div
+                key={p.title}
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: i * 0.08, duration: 0.4 }}
+                className="h-full"
+              >
                 <motion.article
                   data-testid={`project-card-${i}`}
                   whileHover={{
@@ -234,7 +230,7 @@ export default function Projects() {
                     </motion.div>
                   </div>
                 </motion.article>
-              </Reveal>
+              </motion.div>
             );
           })}
         </div>

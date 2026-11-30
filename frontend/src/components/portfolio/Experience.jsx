@@ -1,8 +1,8 @@
 import { useRef } from "react";
 import { GraduationCap, Building2, GitBranch, Check, Sparkles } from "lucide-react";
 import { motion } from "framer-motion";
-import { Reveal, SectionHead } from "./Section";
-import { useScrollTrigger, useReducedMotion } from "./ScrollTrigger";
+import { SectionHead } from "./Section";
+import { useReducedMotion } from "./ScrollTrigger";
 import { TIMELINE } from "../../data/portfolio";
 
 const ICONS = { grad: GraduationCap, building: Building2, branch: GitBranch };
@@ -17,10 +17,6 @@ const ITEM_THEMES = [
 export default function Experience() {
   const reducedMotion = useReducedMotion();
   const sectionRef = useRef(null);
-  const { ref: timelineRef, isVisible, progress } = useScrollTrigger({
-    threshold: Array.from({ length: 21 }, (_, i) => i / 20),
-    triggerOnce: false,
-  });
 
   return (
     <section
@@ -29,32 +25,24 @@ export default function Experience() {
       className="relative py-20 sm:py-28 overflow-hidden"
       data-testid="experience-section"
     >
-      {/* Ambient glows with subtle parallax */}
+      {/* Ambient glows */}
       <motion.div
-        style={{ x: progress ? progress * 20 : 0, y: progress ? progress * -30 : 0 }}
-        animate={reducedMotion ? {} : { x: [0, 15, 0], y: [0, -15, 0] }}
-        transition={{ duration: 10, repeat: Infinity, ease: "easeInOut" }}
         className="absolute left-0 top-1/2 w-80 h-80 rounded-full bg-cyan-500/5 blur-[120px] pointer-events-none -translate-y-1/2"
       />
       <motion.div
-        style={{ x: progress ? progress * -15 : 0, y: progress ? progress * 25 : 0 }}
-        animate={reducedMotion ? {} : { x: [0, -10, 0], y: [0, 12, 0] }}
-        transition={{ duration: 12, repeat: Infinity, ease: "easeInOut", delay: 2 }}
         className="absolute right-0 bottom-1/4 w-64 h-64 rounded-full bg-emerald-500/4 blur-[100px] pointer-events-none"
       />
 
       <div className="max-w-6xl mx-auto px-4 sm:px-5">
-        <Reveal>
-          <SectionHead
-            index="03"
-            eyebrow="Track Record"
-            title="Experience & Education"
-            sub="A BSIT degree in hand, real training on the resume, and the systems I've shipped along the way."
-          />
-        </Reveal>
+        <SectionHead
+          index="03"
+          eyebrow="Track Record"
+          title="Experience & Education"
+          sub="A BSIT degree in hand, real training on the resume, and the systems I've shipped along the way."
+        />
 
         {/* Timeline container */}
-        <div ref={timelineRef} className="relative w-full min-w-0" style={{ opacity: isVisible ? 1 : 0, transform: isVisible ? "translateY(0)" : "translateY(30px)" }}>
+        <div className="relative w-full min-w-0" style={{ opacity: 1, transform: "translateY(0)" }}>
           {/* Vertical line with animated gradient */}
           <motion.div
             className="absolute left-[5px] sm:left-[9px] top-2 bottom-2 w-px"
@@ -72,7 +60,12 @@ export default function Experience() {
                 ? { accent: "gold", glow: "rgba(250, 204, 21, 0.4)", gradient: "linear-gradient(to right, rgba(250,204,21,0.28), rgba(245,158,11,0.08), rgba(249,115,22,0.22))" }
                 : theme;
               return (
-                <Reveal key={item.title} delay={i * 0.08}>
+                <motion.div
+                  key={item.title}
+                  initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: i * 0.08, duration: 0.4 }}
+                >
                   <div className="relative pl-5 sm:pl-8" data-testid={`timeline-item-${i}`}>
                     {/* Timeline dot with animated glow */}
                     <motion.div
@@ -245,7 +238,7 @@ export default function Experience() {
                       </motion.ul>
                     </motion.div>
                   </div>
-                </Reveal>
+                </motion.div>
               );
             })}
           </div>

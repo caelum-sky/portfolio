@@ -21,7 +21,7 @@ export default function Footer({ onNavigate }) {
       ref={footerRef}
       className="relative border-t border-cyan-500/15 py-10 sm:py-12 overflow-hidden"
       data-testid="footer"
-      style={{ opacity: isVisible ? 1 : 0, transform: isVisible ? "translateY(0)" : "translateY(30px)" }}
+      style={{ opacity: 1, transform: "translateY(0)" }}
     >
       {/* Ambient glow with parallax */}
       <motion.div

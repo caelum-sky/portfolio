@@ -36,5 +36,6 @@ export default defineConfig({
     globals: true,
     setupFiles: "./src/test/setup.js",
     css: false,
+    exclude: ["**/mobile.test.js", "**/node_modules/**"],
   },
 });

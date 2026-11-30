@@ -10,7 +10,7 @@ const TAG_COLORS = {
   cyan: "border-cyan-400/30 text-cyan-200 bg-cyan-400/5",
   red: "border-red-400/30 text-red-300 bg-red-400/5",
   purple: "border-purple-400/30 text-purple-200 bg-purple-400/5",
-  gold: "border-yellow-400/30 text-yellow-200 bg-yellow-400/5",
+  gold: "border-yellow-400/30 text-yellow-300 bg-yellow-400/5",
   green: "border-emerald-400/30 text-emerald-200 bg-emerald-400/5",
 };
 
@@ -68,20 +68,18 @@ export default function About() {
       />
 
       <div className="w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-5">
-        <Reveal>
-          <SectionHead
-            index="01"
-            eyebrow="Who I Am"
-            title={<>Builder. Learner. <span className="text-cyan-300">Vibe Coder.</span></>}
-          />
-        </Reveal>
+        <SectionHead
+          index="01"
+          eyebrow="Who I Am"
+          title={<>Builder. Learner. <span className="text-cyan-300">Vibe Coder.</span></>}
+        />
 
         <div
           className="grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-14 mt-8 sm:mt-10 lg:mt-0"
-          style={{ opacity: leftVisible && rightVisible ? 1 : 0, transform: leftVisible && rightVisible ? "translateY(0)" : "translateY(30px)" }}
+          style={{ opacity: 1, transform: "translateY(0)" }}
         >
           {/* Left column */}
-          <div ref={leftColRef} className="min-w-0">
+          <div ref={leftColRef} className="min-w-0" data-testid="about-left-column">
             <motion.div
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
@@ -135,12 +133,9 @@ export default function About() {
               </motion.div>
             </motion.div>
 
-            {/* Stats grid — enhanced with scroll-triggered animations and icons */}
+            {/* Stats grid — enhanced with animations */}
             <motion.div
-              ref={leftColRef}
               initial={{ opacity: 0, y: 30 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, amount: 0.3 }}
               transition={{ delay: 0.4, duration: 0.7, ease: EASE }}
               className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-4 mt-7 sm:mt-10"
               style={{ willChange: "transform, opacity" }}
@@ -211,8 +206,6 @@ export default function About() {
             {/* Skill bars — enhanced with scroll-triggered fill animations */}
             <motion.div
               initial={{ opacity: 0, y: 30 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, amount: 0.3 }}
               transition={{ delay: 0.6, duration: 0.7, ease: EASE }}
               className="mt-8 sm:mt-10 space-y-4 sm:space-y-5 w-full"
             >
@@ -240,8 +233,7 @@ export default function About() {
                     >
                       <motion.div
                         initial={{ width: 0 }}
-                        whileInView={{ width: `${s.pct}%` }}
-                        viewport={{ once: true, amount: 0.5 }}
+                        animate={{ width: `${s.pct}%` }}
                         transition={{ duration: 1.4, delay: 0.2 + i * 0.08, ease: EASE }}
                         className={`h-full rounded-full relative overflow-hidden ${
                           s.gold
@@ -270,9 +262,12 @@ export default function About() {
                                 left: `${20 + idx * 25}%`,
                                 background: s.gold ? "rgba(250,204,21,0.6)" : "rgba(0,240,255,0.6)",
                               }}
-                              animate={reducedMotion ? {} : { scaleY: [0.5, 1, 0.5] }}
-                              transition={{ duration: 1.5, repeat: Infinity, delay: idx * 0.2, ease: "easeInOut" }}
-                            />
+                            >
+                              <motion.div
+                                animate={reducedMotion ? {} : { scaleY: [0.5, 1, 0.5] }}
+                                transition={{ duration: 1.5, repeat: Infinity, delay: idx * 0.2, ease: "easeInOut" }}
+                              />
+                            </motion.div>
                           ))}
                         </motion.div>
                       </motion.div>
@@ -287,8 +282,6 @@ export default function About() {
           <div ref={rightColRef} className="min-w-0">
             <motion.div
               initial={{ opacity: 0, y: 30 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, amount: 0.3 }}
               transition={{ delay: 0.3, duration: 0.7, ease: EASE }}
             >
               {/* Code block — enhanced with typing animation and scroll parallax */}
@@ -340,7 +333,8 @@ export default function About() {
                       transition={{ delay: 0.6, duration: 0.3 }}
                       className="text-slate-500"
                     >
-                      {"= {{"}</motion.span>
+                      {"= {{"}
+                    </motion.span>
                     <motion.div
                       initial={{ opacity: 0, x: -20 }}
                       animate={{ opacity: 1, x: 0 }}
@@ -377,8 +371,6 @@ export default function About() {
             {/* Tag groups — enhanced with staggered animations and interactive effects */}
             <motion.div
               initial={{ opacity: 0, y: 30 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, amount: 0.2 }}
               transition={{ delay: 0.5, duration: 0.7, ease: EASE }}
             >
               {TAG_GROUPS.map((g, gi) => (

@@ -1,9 +1,16 @@
 import { useEffect, useRef } from "react";
+import { useDeviceCapabilities } from "@/lib/deviceCapabilities";
 
 export default function Starfield() {
   const ref = useRef(null);
+  const { prefersReducedMotion, isLowSpec, starfieldCount } = useDeviceCapabilities();
+
+  // Don't render if disabled by device capabilities or user preferences
+  const enabled = !prefersReducedMotion && starfieldCount > 0;
 
   useEffect(() => {
+    if (!enabled) return;
+
     const canvas = ref.current;
     const ctx = canvas.getContext("2d");
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -12,7 +19,8 @@ export default function Starfield() {
     let stars = [];
 
     const seed = () => {
-      const count = Math.min(260, Math.floor((w * h) / 9000));
+      // Use device-appropriate star count
+      const count = Math.min(starfieldCount, Math.floor((w * h) / 9000));
       stars = Array.from({ length: count }, () => ({
         x: Math.random() * w,
         y: Math.random() * h,
@@ -60,7 +68,9 @@ export default function Starfield() {
       cancelAnimationFrame(raf);
       window.removeEventListener("resize", resize);
     };
-  }, []);
+  }, [enabled, starfieldCount]);
+
+  if (!enabled) return null;
 
   return (
     <div className="fixed inset-0 z-0 pointer-events-none" aria-hidden="true">

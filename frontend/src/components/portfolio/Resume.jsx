@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { FileDown, ExternalLink, FileText } from "lucide-react";
 import { toast } from "sonner";
-import { Reveal, SectionHead } from "./Section";
+import { SectionHead } from "./Section";
 import { RESUME_URL } from "../../data/portfolio";
 
 const API = (import.meta.env.VITE_BACKEND_URL || "") + "/api";
@@ -39,8 +39,7 @@ export default function Resume() {
           title="Resume"
           sub="The one-page summary — view it online or download the PDF."
         />
-        <Reveal>
-          <div className="glass border border-cyan-500/20 rounded-2xl overflow-hidden">
+        <div className="glass border border-cyan-500/20 rounded-2xl overflow-hidden" style={{ opacity: 1, transform: "translateY(0)" }}>
             {/* Terminal title bar */}
             <div className="flex items-center gap-2 px-4 sm:px-5 py-3 border-b border-white/5 bg-white/[0.03]">
               <span className="w-2.5 h-2.5 rounded-full bg-red-500/80" />
@@ -98,7 +97,6 @@ export default function Resume() {
               </div>
             </div>
           </div>
-        </Reveal>
       </div>
     </section>
   );

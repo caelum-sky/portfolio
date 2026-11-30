@@ -19,17 +19,17 @@ export function useReducedMotion() {
   return reducedMotion;
 }
 
-export function Reveal({ children, delay = 0, className = "", y = 32 }) {
+export function Reveal({ children, delay = 0, className = "", y = 20 }) {
   const reducedMotion = useReducedMotion();
-  const effectiveDuration = reducedMotion ? 0.01 : 0.7;
+  const effectiveDuration = reducedMotion ? 0.01 : 0.6;
 
   return (
     <motion.div
       initial={{ opacity: 0, y }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, margin: "-60px" }}
+      animate={{ opacity: 1, y: 0 }}
       transition={{ duration: effectiveDuration, delay, ease: EASE }}
       className={className}
+      style={{ willChange: "transform, opacity" }}
     >
       {children}
     </motion.div>
@@ -46,23 +46,21 @@ export function SectionHead({ index, eyebrow, title, sub }) {
       >
         {index}
       </span>
-      <Reveal>
-        <div className="relative flex items-center gap-3 sm:gap-4 mb-3 sm:mb-4 pt-4">
-          <span className="font-mono2 text-xs sm:text-sm text-cyan-400">{index} /</span>
-          <span className="h-px w-10 sm:w-16 bg-gradient-to-r from-cyan-400/60 to-transparent" />
-          <span className="font-mono2 text-[10px] sm:text-xs tracking-[0.2em] sm:tracking-[0.3em] uppercase text-slate-500">
-            {eyebrow}
-          </span>
-        </div>
-        <h2 className="relative font-display text-xl sm:text-2xl lg:text-3xl xl:text-4xl font-extrabold tracking-tight text-white leading-tight">
-          {title}
-        </h2>
-        {sub && (
-          <p className="relative text-slate-400 text-sm sm:text-base mt-2 sm:mt-3 max-w-2xl leading-relaxed">
-            {sub}
-          </p>
-        )}
-      </Reveal>
+      <div className="relative flex items-center gap-3 sm:gap-4 mb-3 sm:mb-4 pt-4">
+        <span className="font-mono2 text-xs sm:text-sm text-cyan-400">{index} /</span>
+        <span className="h-px w-10 sm:w-16 bg-gradient-to-r from-cyan-400/60 to-transparent" />
+        <span className="font-mono2 text-[10px] sm:text-xs tracking-[0.2em] sm:tracking-[0.3em] uppercase text-slate-500">
+          {eyebrow}
+        </span>
+      </div>
+      <h2 className="relative font-display text-xl sm:text-2xl lg:text-3xl xl:text-4xl font-extrabold tracking-tight text-white leading-tight">
+        {title}
+      </h2>
+      {sub && (
+        <p className="relative text-slate-400 text-sm sm:text-base mt-2 sm:mt-3 max-w-2xl leading-relaxed">
+          {sub}
+        </p>
+      )}
     </div>
   );
 }

@@ -1,55 +1,33 @@
 import { useEffect, useRef, useState } from "react";
+import { useDeviceCapabilities } from "@/lib/deviceCapabilities";
 
 export default function GalaxyCursor() {
   const ref = useRef(null);
   const [isReady, setIsReady] = useState(false);
-  const [enabled, setEnabled] = useState(true);
-  const [quality, setQuality] = useState("high"); // "high" | "low"
+  const { isLowSpec, prefersReducedMotion, isTouch, galaxyStarCount } = useDeviceCapabilities();
 
   // SSR safety + device capability detection
   useEffect(() => {
     setIsReady(true);
-    const cores = navigator.hardwareConcurrency || 4;
-    setQuality(cores <= 4 ? "low" : "high");
-
-    // Respect prefers-reduced-motion globally
-    const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const updateMotion = () => setEnabled(!motionQuery.matches);
-    updateMotion();
-    motionQuery.addEventListener("change", updateMotion);
-
-    // On coarse pointer (touch), only enable if not a phone (tablets with stylus/mouse can benefit)
-    const pointerQuery = window.matchMedia("(pointer: coarse)");
-    const updatePointer = () => {
-      if (pointerQuery.matches) {
-        // Check if it's likely a tablet (wider viewport) vs phone
-        const isTablet = window.innerWidth >= 768;
-        setEnabled(isTablet && !motionQuery.matches);
-      } else {
-        setEnabled(!motionQuery.matches);
-      }
-    };
-    updatePointer();
-    pointerQuery.addEventListener("change", updatePointer);
-
-    return () => {
-      motionQuery.removeEventListener("change", updateMotion);
-      pointerQuery.removeEventListener("change", updatePointer);
-    };
   }, []);
 
+  // Full galaxy cursor enabled for high-spec non-touch devices without reduced motion
+  const fullEnabled = isReady && !prefersReducedMotion && !isLowSpec && !isTouch && galaxyStarCount > 0;
+  // Low-spec trail enabled for devices that support some animation but not the full galaxy
+  const trailEnabled = isReady && !prefersReducedMotion && (isLowSpec || isTouch) && galaxyStarCount > 0;
+
   useEffect(() => {
-    if (!isReady || !enabled || !ref.current) return undefined;
+    if ((!fullEnabled && !trailEnabled) || !ref.current) return undefined;
 
     const canvas = ref.current;
     const ctx = canvas.getContext("2d", { alpha: true });
     if (!ctx) return undefined;
 
-    // Adaptive quality: fewer particles, simpler effects on low-end
-    const MAX_STARS = quality === "high" ? 220 : 120;
-    const ARM_COUNT = quality === "high" ? 70 : 35;
-    const STAR_SPAWN = quality === "high" ? 2 : 1;
-    const HOVER_SPAWN = quality === "high" ? 4 : 2;
+    // Adaptive quality based on device capabilities
+    const MAX_STARS = fullEnabled ? galaxyStarCount : Math.min(galaxyStarCount, 50);
+    const ARM_COUNT = fullEnabled ? Math.floor(galaxyStarCount / 3) : 0;
+    const STAR_SPAWN = fullEnabled ? Math.max(1, Math.floor(galaxyStarCount / 110)) : Math.max(1, Math.floor(MAX_STARS / 50));
+    const HOVER_SPAWN = fullEnabled ? Math.max(2, Math.floor(galaxyStarCount / 55)) : 0;
 
     const dpr = Math.min(window.devicePixelRatio || 1, 3);
     let w = window.innerWidth;
@@ -147,7 +125,7 @@ export default function GalaxyCursor() {
 
       ctx.globalCompositeOperation = "lighter";
 
-      // Trail stars
+      // Trail stars (always rendered)
       for (let i = stars.length - 1; i >= 0; i -= 1) {
         const s = stars[i];
         s.x += s.vx * delta * 60;
@@ -166,40 +144,43 @@ export default function GalaxyCursor() {
         ctx.fill();
       }
 
-      // Core glow
-      const R = hover ? 36 : 27;
-      const g = ctx.createRadialGradient(pos.x, pos.y, 0, pos.x, pos.y, R);
-      g.addColorStop(0, "rgba(255,255,255,0.9)");
-      g.addColorStop(0.15, "rgba(0,240,255,0.55)");
-      g.addColorStop(0.45, "rgba(168,85,247,0.28)");
-      g.addColorStop(1, "rgba(0,0,0,0)");
-      ctx.globalAlpha = 1;
-      ctx.fillStyle = g;
-      ctx.beginPath();
-      ctx.arc(pos.x, pos.y, R, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Spiral arms
-      for (let i = 0; i < arms.length; i += 1) {
-        const p = arms[i];
-        const a = rot * p.speed * 6 + p.arm * Math.PI + p.t * 4.2 + p.off;
-        const r = 2 + p.t * (hover ? 25 : 18);
-        const x = pos.x + Math.cos(a) * r * 1.25;
-        const y = pos.y + Math.sin(a) * r * 0.55;
-        ctx.globalAlpha = (1 - p.t) * 0.8 + 0.15;
-        ctx.fillStyle = `hsl(${p.hue} 100% ${70 + p.t * 20}%)`;
+      // Core glow and spiral arms (only in full mode)
+      if (fullEnabled) {
+        // Core glow
+        const R = hover ? 36 : 27;
+        const g = ctx.createRadialGradient(pos.x, pos.y, 0, pos.x, pos.y, R);
+        g.addColorStop(0, "rgba(255,255,255,0.9)");
+        g.addColorStop(0.15, "rgba(0,240,255,0.55)");
+        g.addColorStop(0.45, "rgba(168,85,247,0.28)");
+        g.addColorStop(1, "rgba(0,0,0,0)");
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = g;
         ctx.beginPath();
-        ctx.arc(x, y, p.size * (1 - p.t * 0.6), 0, Math.PI * 2);
+        ctx.arc(pos.x, pos.y, R, 0, Math.PI * 2);
         ctx.fill();
-      }
 
-      if (hover) {
-        ctx.globalAlpha = 0.9;
-        ctx.strokeStyle = "rgba(0,240,255,0.9)";
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        ctx.arc(pos.x, pos.y, 32 + Math.sin(rot * 6) * 2, 0, Math.PI * 2);
-        ctx.stroke();
+        // Spiral arms
+        for (let i = 0; i < arms.length; i += 1) {
+          const p = arms[i];
+          const a = rot * p.speed * 6 + p.arm * Math.PI + p.t * 4.2 + p.off;
+          const r = 2 + p.t * (hover ? 25 : 18);
+          const x = pos.x + Math.cos(a) * r * 1.25;
+          const y = pos.y + Math.sin(a) * r * 0.55;
+          ctx.globalAlpha = (1 - p.t) * 0.8 + 0.15;
+          ctx.fillStyle = `hsl(${p.hue} 100% ${70 + p.t * 20}%)`;
+          ctx.beginPath();
+          ctx.arc(x, y, p.size * (1 - p.t * 0.6), 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        if (hover) {
+          ctx.globalAlpha = 0.9;
+          ctx.strokeStyle = "rgba(0,240,255,0.9)";
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.arc(pos.x, pos.y, 32 + Math.sin(rot * 6) * 2, 0, Math.PI * 2);
+          ctx.stroke();
+        }
       }
 
       ctx.globalAlpha = 1;
@@ -216,9 +197,9 @@ export default function GalaxyCursor() {
       window.removeEventListener("touchstart", onMove);
       window.removeEventListener("resize", resize);
     };
-  }, [isReady, enabled, quality]);
+  }, [fullEnabled, trailEnabled, galaxyStarCount]);
 
-  if (!isReady || !enabled) return null;
+  if (!fullEnabled && !trailEnabled) return null;
 
   return (
     <canvas

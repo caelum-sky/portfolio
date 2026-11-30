@@ -1,11 +1,12 @@
 import { useEffect, useRef, useMemo } from "react";
 import { motion } from "framer-motion";
 import { useReducedMotion } from "./Section";
+import { useDeviceCapabilities } from "@/lib/deviceCapabilities";
 
 /**
  * ParticleSystem — lightweight ambient particles for depth and atmosphere.
  * Respects prefers-reduced-motion and runs on canvas for performance.
- * On low-spec devices, particle count is reduced automatically.
+ * On low-spec devices, particle count is reduced automatically and connections are disabled.
  */
 export default function ParticleSystem({
   className = "",
@@ -20,16 +21,12 @@ export default function ParticleSystem({
   const particlesRef = useRef([]);
   const mouseRef = useRef({ x: 0, y: 0, active: false });
   const reducedMotion = useReducedMotion();
+  const { isLowSpec, particleCount: deviceParticleCount } = useDeviceCapabilities();
 
-  // Detect low-spec device (based on hardware concurrency and device memory)
-  const isLowSpec = useMemo(() => {
-    if (typeof navigator === "undefined") return false;
-    const cores = navigator.hardwareConcurrency || 4;
-    const memory = navigator.deviceMemory || 4;
-    return cores <= 4 || memory <= 4;
-  }, []);
-
-  const count = isLowSpec ? Math.min(particleCount, 20) : particleCount;
+  // Use device-appropriate particle count
+  const count = deviceParticleCount > 0 ? deviceParticleCount : (isLowSpec ? Math.min(particleCount, 20) : particleCount);
+  // Disable connections on low-spec devices (O(n²) complexity)
+  const enableConnections = !isLowSpec && !reducedMotion;
 
   // Initialize particles
   useEffect(() => {
@@ -117,21 +114,23 @@ export default function ParticleSystem({
         ctx.fill();
       });
 
-      // Draw connections between nearby particles
-      ctx.strokeStyle = "rgba(0, 240, 255, 0.05)";
-      ctx.lineWidth = 0.5;
-      for (let i = 0; i < particlesRef.current.length; i++) {
-        for (let j = i + 1; j < particlesRef.current.length; j++) {
-          const p1 = particlesRef.current[i];
-          const p2 = particlesRef.current[j];
-          const dx = p1.x - p2.x;
-          const dy = p1.y - p2.y;
-          const dist = Math.sqrt(dx * dx + dy * dy);
-          if (dist < 120) {
-            ctx.beginPath();
-            ctx.moveTo(p1.x, p1.y);
-            ctx.lineTo(p2.x, p2.y);
-            ctx.stroke();
+      // Draw connections between nearby particles (disabled on low-spec for performance)
+      if (enableConnections) {
+        ctx.strokeStyle = "rgba(0, 240, 255, 0.05)";
+        ctx.lineWidth = 0.5;
+        for (let i = 0; i < particlesRef.current.length; i++) {
+          for (let j = i + 1; j < particlesRef.current.length; j++) {
+            const p1 = particlesRef.current[i];
+            const p2 = particlesRef.current[j];
+            const dx = p1.x - p2.x;
+            const dy = p1.y - p2.y;
+            const dist = Math.sqrt(dx * dx + dy * dy);
+            if (dist < 120) {
+              ctx.beginPath();
+              ctx.moveTo(p1.x, p1.y);
+              ctx.lineTo(p2.x, p2.y);
+              ctx.stroke();
+            }
           }
         }
       }

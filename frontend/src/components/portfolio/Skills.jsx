@@ -48,20 +48,18 @@ export default function Skills() {
       />
 
       <div className="max-w-6xl mx-auto px-4 sm:px-5">
-        <Reveal>
-          <SectionHead
-            index="02"
-            eyebrow="What I Build"
-            title="Core Disciplines"
-            sub="From spinning up a Laravel API to packaging an Android build to configuring a Cisco topology — here's what I actually do."
-          />
-        </Reveal>
+        <SectionHead
+          index="02"
+          eyebrow="What I Build"
+          title="Core Disciplines"
+          sub="From spinning up a Laravel API to packaging an Android build to configuring a Cisco topology — here's what I actually do."
+        />
 
         {/* Grid: 1 col on mobile, 2 on sm, 3 on lg */}
         <div
           ref={gridRef}
           className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5"
-          style={{ opacity: isVisible ? 1 : 0, transform: isVisible ? "translateY(0)" : "translateY(30px)" }}
+          style={{ opacity: 1, transform: "translateY(0)" }}
         >
           {DISCIPLINES.map((d, i) => {
             const Icon = ICONS[d.icon];
