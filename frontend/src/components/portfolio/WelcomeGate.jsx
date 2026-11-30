@@ -40,14 +40,15 @@ export default function WelcomeGate({ onEnter }) {
   return (
     <motion.div
       data-testid="welcome-overlay"
-      className="fixed inset-0 z-[100] flex items-center justify-center bg-[#030509] overflow-hidden"
-      exit={{ opacity: 0, scale: 1.12, filter: "blur(6px)" }}
-      transition={{ duration: 0.7, ease: EASE }}
+      className="fixed inset-0 z-[100] flex items-center justify-center bg-[#05080D] overflow-hidden"
+      exit={{ opacity: 0, scale: 1, filter: "blur(0px)" }}
+      transition={{ duration: 0.5, ease: EASE }}
     >
-      {/* Ambient glow blobs */}
+      {/* Ambient glow blobs - updated to spec palette */}
       <div className="absolute inset-0 pointer-events-none overflow-hidden">
-        <div className="absolute top-1/4 left-1/4 w-64 sm:w-96 h-64 sm:h-96 rounded-full bg-cyan-500/15 blur-[100px] sm:blur-[130px]" />
-        <div className="absolute bottom-1/4 right-1/4 w-64 sm:w-96 h-64 sm:h-96 rounded-full bg-purple-600/15 blur-[100px] sm:blur-[130px]" />
+        <div className="absolute top-1/4 left-1/4 w-64 sm:w-96 h-64 sm:h-96 rounded-full bg-cyan-400/15 blur-[100px] sm:blur-[130px]" />
+        <div className="absolute bottom-1/4 right-1/4 w-64 sm:w-96 h-64 sm:h-96 rounded-full bg-purple-500/15 blur-[100px] sm:blur-[130px]" />
+        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-80 h-80 rounded-full bg-blue-600/10 blur-[120px]" />
       </div>
 
       {/* Skip button */}

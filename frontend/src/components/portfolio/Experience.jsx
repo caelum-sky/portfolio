@@ -1,5 +1,5 @@
 import { useRef } from "react";
-import { GraduationCap, Building2, GitBranch, Check, Sparkles } from "lucide-react";
+import { GraduationCap, Building2, GitBranch, Check, Sparkles, Circle, CircleDot } from "lucide-react";
 import { motion } from "framer-motion";
 import { SectionHead } from "./Section";
 import { useReducedMotion } from "./ScrollTrigger";
@@ -43,13 +43,32 @@ export default function Experience() {
 
         {/* Timeline container */}
         <div className="relative w-full min-w-0" style={{ opacity: 1, transform: "translateY(0)" }}>
-          {/* Vertical line with animated gradient */}
-          <motion.div
-            className="absolute left-[5px] sm:left-[9px] top-2 bottom-2 w-px"
-            animate={reducedMotion ? {} : { opacity: [0.6, 1, 0.6] }}
-            transition={{ duration: 4, repeat: Infinity, ease: "easeInOut" }}
-            style={{ background: "linear-gradient(to bottom, rgba(0,240,255,0.6), rgba(168,85,247,0.4), rgba(16,185,129,0.6))" }}
-          />
+          {/* Vertical line with animated gradient + progress rings */}
+          <div className="absolute left-[5px] sm:left-[9px] top-2 bottom-2 w-px flex flex-col items-center justify-between pointer-events-none">
+            {/* Progress indicator rings on the timeline */}
+            <motion.div
+              className="w-2.5 h-2.5 rounded-full border-2 border-cyan-400/50 bg-transparent"
+              animate={reducedMotion ? {} : { opacity: [0.6, 1, 0.6], scale: [1, 1.2, 1] }}
+              transition={{ duration: 3, repeat: Infinity, ease: "easeInOut" }}
+            />
+            <motion.div
+              className="w-2.5 h-2.5 rounded-full border-2 border-purple-400/50 bg-transparent"
+              animate={reducedMotion ? {} : { opacity: [0.6, 1, 0.6], scale: [1, 1.2, 1] }}
+              transition={{ duration: 3, repeat: Infinity, ease: "easeInOut", delay: 1 }}
+            />
+            <motion.div
+              className="w-2.5 h-2.5 rounded-full border-2 border-emerald-400/50 bg-transparent"
+              animate={reducedMotion ? {} : { opacity: [0.6, 1, 0.6], scale: [1, 1.2, 1] }}
+              transition={{ duration: 3, repeat: Infinity, ease: "easeInOut", delay: 2 }}
+            />
+            {/* Animated gradient line */}
+            <motion.div
+              className="flex-1 w-px mx-auto"
+              animate={reducedMotion ? {} : { opacity: [0.6, 1, 0.6] }}
+              transition={{ duration: 4, repeat: Infinity, ease: "easeInOut" }}
+              style={{ background: "linear-gradient(to bottom, rgba(0,240,255,0.6), rgba(168,85,247,0.4), rgba(16,185,129,0.6))" }}
+            />
+          </div>
 
           <div className="space-y-8 sm:space-y-10">
             {TIMELINE.map((item, i) => {
@@ -59,6 +78,7 @@ export default function Experience() {
               const themeOverride = isGrad
                 ? { accent: "gold", glow: "rgba(250, 204, 21, 0.4)", gradient: "linear-gradient(to right, rgba(250,204,21,0.28), rgba(245,158,11,0.08), rgba(249,115,22,0.22))" }
                 : theme;
+              const isLast = i === TIMELINE.length - 1;
               return (
                 <motion.div
                   key={item.title}
@@ -91,6 +111,26 @@ export default function Experience() {
                         style={{ border: `2px solid ${isGrad ? "rgba(250,204,21,0.6)" : "rgba(0,240,255,0.6)"}` }}
                       />
                     </motion.div>
+
+                    {/* Progress indicator on timeline line */}
+                    {!isLast && (
+                      <motion.div
+                        className="absolute left-[5px] sm:left-[9px] top-0 bottom-0 w-px -translate-x-1/2 pointer-events-none"
+                        style={{
+                          background: `linear-gradient(to bottom, ${themeOverride.glow}, ${themeOverride.glow.replace("0.4", "0.1")})`,
+                        }}
+                      >
+                        <motion.div
+                          className="absolute w-2 h-2 rounded-full -translate-x-1/2 left-1/2"
+                          style={{
+                            background: themeOverride.accent === "gold" ? "#facc15" : themeOverride.accent === "cyan" ? "#00f0ff" : "#10b981",
+                            boxShadow: `0 0 8px ${themeOverride.accent === "gold" ? "#facc15" : themeOverride.accent === "cyan" ? "#00f0ff" : "#10b981"}`,
+                          }}
+                          animate={reducedMotion ? {} : { y: ["0%", "100%"], opacity: [1, 0.6, 1] }}
+                          transition={{ duration: 3, repeat: Infinity, ease: "easeInOut", delay: i * 0.5 }}
+                        />
+                      </motion.div>
+                    )}
 
                     {/* Card */}
                     <motion.div

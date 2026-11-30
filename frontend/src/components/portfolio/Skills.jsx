@@ -1,11 +1,11 @@
 import { useRef } from "react";
 import { motion } from "framer-motion";
-import { Wand2, Layers, Smartphone, Brain, ShieldCheck, GitBranch } from "lucide-react";
+import { Wand2, Layers, Smartphone, Brain, ShieldCheck, GitBranch, BarChart2, Code2, Database, Zap, Globe, Terminal } from "lucide-react";
 import { Reveal, SectionHead } from "./Section";
 import { useScrollTrigger, useReducedMotion } from "./ScrollTrigger";
-import { DISCIPLINES } from "../../data/portfolio";
+import { DISCIPLINES, TAG_GROUPS } from "../../data/portfolio";
 
-const ICONS = {
+const DISCIPLINE_ICONS = {
   wand: Wand2,
   layers: Layers,
   mobile: Smartphone,
@@ -14,7 +14,15 @@ const ICONS = {
   diagram: GitBranch,
 };
 
-// Color themes per discipline for variety
+const TAG_ICONS = {
+  chart: BarChart2,
+  code: Code2,
+  database: Database,
+  zap: Zap,
+  globe: Globe,
+  terminal: Terminal,
+};
+
 const DISCIPLINE_THEMES = [
   { accent: "cyan", glow: "rgba(0, 240, 255, 0.3)", iconBg: "bg-cyan-400/10", border: "border-cyan-400/30" },
   { accent: "purple", glow: "rgba(168, 85, 247, 0.3)", iconBg: "bg-purple-400/10", border: "border-purple-400/30" },
@@ -23,6 +31,24 @@ const DISCIPLINE_THEMES = [
   { accent: "red", glow: "rgba(239, 68, 68, 0.3)", iconBg: "bg-red-400/10", border: "border-red-400/30" },
   { accent: "blue", glow: "rgba(59, 130, 246, 0.3)", iconBg: "bg-blue-400/10", border: "border-blue-400/30" },
 ];
+
+// Color mapping for TAG_GROUPS
+const TAG_COLORS = {
+  cyan: { r: 0, g: 240, b: 255, hex: "#00f0ff" },
+  red: { r: 239, g: 68, b: 68, hex: "#ef4444" },
+  purple: { r: 168, g: 85, b: 247, hex: "#a855f7" },
+  gold: { r: 250, g: 204, b: 21, hex: "#facc15" },
+  emerald: { r: 16, g: 185, b: 129, hex: "#10b981" },
+};
+
+function getTagColor(group) {
+  return TAG_COLORS[group.color] || TAG_COLORS.emerald;
+}
+
+function rgba(group, alpha) {
+  const c = getTagColor(group);
+  return `rgba(${c.r}, ${c.g}, ${c.b}, ${alpha})`;
+}
 
 export default function Skills() {
   const reducedMotion = useReducedMotion();
@@ -55,14 +81,14 @@ export default function Skills() {
           sub="From spinning up a Laravel API to packaging an Android build to configuring a Cisco topology — here's what I actually do."
         />
 
-        {/* Grid: 1 col on mobile, 2 on sm, 3 on lg */}
+        {/* DISCIPLINES Grid: 1 col on mobile, 2 on sm, 3 on lg */}
         <div
           ref={gridRef}
-          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5"
+          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5 mb-16"
           style={{ opacity: 1, transform: "translateY(0)" }}
         >
           {DISCIPLINES.map((d, i) => {
-            const Icon = ICONS[d.icon];
+            const Icon = DISCIPLINE_ICONS[d.icon];
             const theme = DISCIPLINE_THEMES[i % DISCIPLINE_THEMES.length];
             return (
               <Reveal key={d.title} delay={i * 0.06}>
@@ -181,6 +207,69 @@ export default function Skills() {
             );
           })}
         </div>
+
+        {/* TECH STACK Deep Dive - Tag Groups */}
+        <Reveal delay={DISCIPLINES.length * 0.06}>
+          <SectionHead
+            index="02"
+            eyebrow="Tech Stack"
+            title="Languages & Tools"
+            sub="The concrete technologies I reach for across every layer — grouped by domain."
+          />
+          <div className="space-y-6">
+            {TAG_GROUPS.map((group, gi) => {
+              const color = getTagColor(group);
+              const borderColor = rgba(group, 0.2);
+              const bgColor = rgba(group, 0.15);
+              const borderHoverColor = rgba(group, 0.3);
+              const tagBorderColor = rgba(group, 0.4);
+              const tagBgColor = rgba(group, 0.08);
+              return (
+                <motion.div
+                  key={group.title}
+                  initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: gi * 0.08, duration: 0.5 }}
+                  className="glass border rounded-2xl p-4 sm:p-6 overflow-hidden"
+                  style={{ borderColor }}
+                >
+                  <div className="flex items-center gap-2 sm:gap-3 mb-3 sm:mb-4">
+                    <motion.div
+                      className="w-8 h-8 sm:w-9 sm:h-9 rounded-lg flex items-center justify-center shrink-0"
+                      style={{ background: bgColor, border: `1px solid ${borderHoverColor}` }}
+                      whileHover={{ scale: 1.05, rotate: 3 }}
+                      transition={{ type: "spring", stiffness: 400, damping: 17 }}
+                    >
+                      <span className="font-mono2 text-[10px] sm:text-xs font-bold" style={{ color: color.hex }}>
+                        {group.title.charAt(0)}
+                      </span>
+                    </motion.div>
+                    <h4 className="font-display text-sm sm:text-base font-bold text-white">{group.title}</h4>
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {group.tags.map((tag, ti) => (
+                      <motion.span
+                        key={tag}
+                        initial={{ scale: 0.8, opacity: 0 }}
+                        animate={{ scale: 1, opacity: 1 }}
+                        transition={{ delay: gi * 0.08 + ti * 0.02, duration: 0.3 }}
+                        whileHover={{ scale: 1.05, y: -1 }}
+                        className="rounded-full border px-2.5 py-1 font-mono2 text-[9px] sm:text-[10px] transition-all cursor-default"
+                        style={{
+                          borderColor: tagBorderColor,
+                          color: color.hex,
+                          backgroundColor: tagBgColor,
+                        }}
+                      >
+                        {tag}
+                      </motion.span>
+                    ))}
+                  </div>
+                </motion.div>
+              );
+            })}
+          </div>
+        </Reveal>
       </div>
     </section>
   );

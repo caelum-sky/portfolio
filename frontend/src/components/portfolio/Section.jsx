@@ -19,14 +19,16 @@ export function useReducedMotion() {
   return reducedMotion;
 }
 
-export function Reveal({ children, delay = 0, className = "", y = 20 }) {
+export function Reveal({ children, delay = 0, className = "", y = 20, triggerOnce = true }) {
   const reducedMotion = useReducedMotion();
   const effectiveDuration = reducedMotion ? 0.01 : 0.6;
 
   return (
     <motion.div
-      initial={{ opacity: 0, y }}
+      initial={reducedMotion ? { opacity: 1, y: 0 } : { opacity: 0, y }}
       animate={{ opacity: 1, y: 0 }}
+      whileInView={triggerOnce ? { opacity: 1, y: 0 } : undefined}
+      viewport={{ once: triggerOnce, amount: 0.1 }}
       transition={{ duration: effectiveDuration, delay, ease: EASE }}
       className={className}
       style={{ willChange: "transform, opacity" }}

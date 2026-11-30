@@ -1,6 +1,6 @@
 import { useRef } from "react";
 import { motion } from "framer-motion";
-import { HardHat, Truck, CalendarCheck, GraduationCap, Github, ArrowUpRight, Sparkles, Layers, Database, Globe, Zap } from "lucide-react";
+import { HardHat, Truck, CalendarCheck, GraduationCap, Github, ArrowUpRight, Sparkles, Layers, Database, Globe, Zap, Tag, Image } from "lucide-react";
 import { SectionHead } from "./Section";
 import { useReducedMotion } from "./ScrollTrigger";
 import { PROJECTS } from "../../data/portfolio";
@@ -8,13 +8,22 @@ import { PROJECTS } from "../../data/portfolio";
 const ICONS = { helmet: HardHat, truck: Truck, calendar: CalendarCheck, school: GraduationCap };
 const TAG_ICONS = { layers: Layers, database: Database, globe: Globe, zap: Zap };
 
-// Per-project color themes
+// Per-project color themes - extended with category colors
 const PROJECT_THEMES = [
-  { accent: "cyan", glow: "rgba(0, 240, 255, 0.35)", gradient: "from-cyan-500/20 via-blue-500/10 to-purple-500/20" },
-  { accent: "purple", glow: "rgba(168, 85, 247, 0.35)", gradient: "from-purple-500/20 via-pink-500/10 to-red-500/20" },
-  { accent: "emerald", glow: "rgba(16, 185, 129, 0.35)", gradient: "from-emerald-500/20 via-teal-500/10 to-cyan-500/20" },
-  { accent: "orange", glow: "rgba(249, 115, 22, 0.35)", gradient: "from-orange-500/20 via-red-500/10 to-pink-500/20" },
+  { accent: "cyan", glow: "rgba(0, 240, 255, 0.35)", gradient: "from-cyan-500/20 via-blue-500/10 to-purple-500/20", category: "Full-Stack", categoryColor: "cyan" },
+  { accent: "purple", glow: "rgba(168, 85, 247, 0.35)", gradient: "from-purple-500/20 via-pink-500/10 to-red-500/20", category: "Marketplace", categoryColor: "purple" },
+  { accent: "emerald", glow: "rgba(16, 185, 129, 0.35)", gradient: "from-emerald-500/20 via-teal-500/10 to-cyan-500/20", category: "Fleet Mgmt", categoryColor: "emerald" },
+  { accent: "orange", glow: "rgba(249, 115, 22, 0.35)", gradient: "from-orange-500/20 via-red-500/10 to-pink-500/20", category: "Booking", categoryColor: "orange" },
 ];
+
+// Category color mapping
+const CATEGORY_COLORS = {
+  cyan: { bg: "rgba(0,240,255,0.12)", border: "rgba(0,240,255,0.35)", text: "#00f0ff", glow: "rgba(0,240,255,0.5)" },
+  purple: { bg: "rgba(168,85,247,0.12)", border: "rgba(168,85,247,0.35)", text: "#a855f7", glow: "rgba(168,85,247,0.5)" },
+  emerald: { bg: "rgba(16,185,129,0.12)", border: "rgba(16,185,129,0.35)", text: "#10b981", glow: "rgba(16,185,129,0.5)" },
+  orange: { bg: "rgba(249,115,22,0.12)", border: "rgba(249,115,22,0.35)", text: "#f97316", glow: "rgba(249,115,22,0.5)" },
+  gold: { bg: "rgba(250,204,21,0.12)", border: "rgba(250,204,21,0.35)", text: "#facc15", glow: "rgba(250,204,21,0.5)" },
+};
 
 export default function Projects() {
   const reducedMotion = useReducedMotion();
@@ -40,6 +49,32 @@ export default function Projects() {
           sub="Full-stack systems I've built and shipped — campus information systems, marketplace, fleet management, and booking."
         />
 
+        {/* Filter pills - NEW */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.1, duration: 0.5 }}
+          className="flex flex-wrap gap-2 sm:gap-3 mb-8 lg:mb-10 justify-center"
+        >
+          {["All", "Full-Stack", "Marketplace", "Fleet Mgmt", "Booking"].map((filter, fi) => (
+            <motion.button
+              key={filter}
+              initial={{ opacity: 0, scale: 0.9 }}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={{ delay: 0.15 + fi * 0.04, duration: 0.3 }}
+              whileHover={{ scale: 1.05, y: -1 }}
+              whileTap={{ scale: 0.97 }}
+              className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 font-mono2 text-[9px] sm:text-[10px] tracking-widest uppercase transition-all touch-target ${
+                fi === 0
+                  ? "border-cyan-400/50 bg-cyan-400/10 text-cyan-300 shadow-[0_0_15px_rgba(0,240,255,0.2)]"
+                  : "border-white/10 text-slate-400 hover:border-cyan-400/40 hover:text-cyan-300 hover:bg-cyan-400/5"
+              }`}
+            >
+              {filter}
+            </motion.button>
+          ))}
+        </motion.div>
+
         {/* Grid: 1 col on xs, 2 col on sm–lg, 4 col on xl */}
         <div
           className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 sm:gap-5 lg:gap-6"
@@ -48,6 +83,7 @@ export default function Projects() {
           {PROJECTS.map((p, i) => {
             const Icon = ICONS[p.icon] || HardHat;
             const theme = PROJECT_THEMES[i % PROJECT_THEMES.length];
+            const catColors = CATEGORY_COLORS[theme.categoryColor];
             return (
               <motion.div
                 key={p.title}
@@ -105,8 +141,30 @@ export default function Projects() {
                     </motion.div>
                   )}
 
-                  {/* Card header / icon area with gradient background */}
-                  <div className="relative h-32 sm:h-36 xl:h-32 flex items-center justify-center overflow-hidden border-b">
+                  {/* Category pill - NEW */}
+                  <motion.div
+                    data-testid={`project-category-${i}`}
+                    initial={{ opacity: 0, x: -20 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    transition={{ delay: 0.1 + i * 0.05, duration: 0.3 }}
+                    className="absolute top-3 left-3 z-10"
+                    whileHover={{ scale: 1.05 }}
+                  >
+                    <span className="inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 font-mono2 text-[8px] sm:text-[9px] tracking-widest uppercase backdrop-blur"
+                      style={{
+                        borderColor: catColors.border,
+                        backgroundColor: catColors.bg,
+                        color: catColors.text,
+                      }}
+                    >
+                      <Tag className="w-2.5 h-2.5" />
+                      {theme.category}
+                    </span>
+                  </motion.div>
+
+                  {/* Card header / image area with gradient background - CONSISTENT ASPECT RATIO */}
+                  <div className="relative aspect-[4/3] flex items-center justify-center overflow-hidden border-b">
+                    {/* Project image placeholder with gradient */}
                     <div className="absolute inset-0" style={{ background: theme.gradient }} />
                     {/* Grid background */}
                     <div
@@ -149,6 +207,14 @@ export default function Projects() {
                       className="relative w-10 h-10 sm:w-12 sm:h-12 text-white drop-shadow-[0_0_20px_rgba(255,255,255,0.3)] transition-transform duration-500"
                     >
                       <Icon />
+                    </motion.div>
+                    {/* Image icon overlay - NEW */}
+                    <motion.div
+                      className="absolute bottom-3 right-3 w-8 h-8 rounded-lg flex items-center justify-center"
+                      style={{ background: "rgba(3,5,9,0.7)", border: "1px solid rgba(255,255,255,0.1)" }}
+                      whileHover={{ scale: 1.1 }}
+                    >
+                      <Image className="w-4 h-4 text-slate-400" />
                     </motion.div>
                   </div>
 
@@ -201,7 +267,7 @@ export default function Projects() {
                       })}
                     </motion.div>
 
-                    {/* Links */}
+                    {/* Links - ENHANCED with Demo/Code labels and better styling */}
                     <motion.div
                       initial={{ opacity: 0, y: 15 }}
                       animate={{ opacity: 1, y: 0 }}
@@ -215,16 +281,25 @@ export default function Projects() {
                           href={l.href}
                           target="_blank"
                           rel="noopener noreferrer"
-                          whileHover={{ x: 3 }}
-                          whileTap={{ scale: 0.95 }}
-                          className="inline-flex items-center gap-1 sm:gap-1.5 font-mono2 text-[10px] sm:text-xs text-slate-300 hover:text-cyan-300 transition-colors touch-target"
+                          whileHover={{ x: 3, scale: 1.02 }}
+                          whileTap={{ scale: 0.97 }}
+                          className="inline-flex items-center gap-1.5 font-mono2 text-[10px] sm:text-xs text-slate-300 hover:text-cyan-300 transition-all touch-target group"
                         >
                           {l.label === "Code" ? (
-                            <Github className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
+                            <Github className="w-3 h-3 sm:w-3.5 sm:h-3.5 group-hover:scale-110 transition-transform" />
                           ) : (
-                            <ArrowUpRight className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
+                            <ArrowUpRight className="w-3 h-3 sm:w-3.5 sm:h-3.5 group-hover:scale-110 transition-transform" />
                           )}
-                          {l.label}
+                          <span className="hidden sm:inline">{l.label}</span>
+                          <span className="sm:hidden">{l.label === "Code" ? "Code" : "Demo"}</span>
+                          {/* Arrow indicator on hover */}
+                          <motion.span
+                            className="w-0 h-0 sm:w-auto sm:h-auto opacity-0 sm:opacity-100 group-hover:opacity-100 transition-all"
+                            animate={{ x: [0, 4, 0] }}
+                            transition={{ duration: 1.5, repeat: Infinity }}
+                          >
+                            →
+                          </motion.span>
                         </motion.a>
                       ))}
                     </motion.div>

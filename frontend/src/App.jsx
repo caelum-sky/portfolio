@@ -143,7 +143,7 @@ function App() {
   }, []);
 
   return (
-    <div className="relative min-h-screen bg-[#030509] text-slate-100 overflow-x-hidden">
+    <div className="relative min-h-screen bg-[#05080D] text-slate-100 overflow-x-hidden">
       {/* Skip to main content */}
       <a
         href="#main-content"

@@ -25,7 +25,7 @@ test.describe('Mobile viewport content rendering', () => {
 
       for (const section of SECTIONS) {
         test(`Section ${section.id} renders content`, async ({ page }) => {
-          await page.goto('http://localhost:5173');
+          await page.goto('http://localhost:5175');
           await page.waitForLoadState('networkidle');
 
           // Scroll to the section
@@ -55,15 +55,16 @@ test.describe('Mobile viewport content rendering', () => {
       }
 
       test('Full page scroll - no blank screens', async ({ page }) => {
-        await page.goto('http://localhost:5173');
+        await page.goto('http://localhost:5175');
         await page.waitForLoadState('networkidle');
 
         // Get full page height
         const pageHeight = await page.evaluate(() => document.body.scrollHeight);
+        const viewportHeight = await page.evaluate(() => window.innerHeight);
 
         // Scroll in steps and check for content at each step
         const steps = 10;
-        for (let i = 0; i <= steps; i++) {
+        for (let i = 0; i < steps; i++) {
           const y = (pageHeight / steps) * i;
           await page.evaluate((y) => window.scrollTo(0, y), y);
           await page.waitForTimeout(100);
@@ -71,16 +72,14 @@ test.describe('Mobile viewport content rendering', () => {
           // Check that viewport has visible content (not completely blank)
           const hasContent = await page.evaluate(() => {
             const viewportHeight = window.innerHeight;
-            const scrollY = window.scrollY;
-            // Check elements in viewport
-            const elements = document.querySelectorAll('section');
+            // Check elements in viewport or footer
+            const elements = document.querySelectorAll('section, footer');
             for (const el of elements) {
               const rect = el.getBoundingClientRect();
               const inViewport = rect.bottom > 0 && rect.top < viewportHeight;
               if (inViewport) {
                 const style = window.getComputedStyle(el);
                 if (style.opacity !== '0' && style.visibility !== 'hidden' && style.display !== 'none') {
-                  // Check if element has actual content
                   if (el.textContent.trim().length > 0 || el.querySelector('canvas')) {
                     return true;
                   }
@@ -94,10 +93,35 @@ test.describe('Mobile viewport content rendering', () => {
             console.warn(`Potential blank screen at scroll position ${y}`);
           }
         }
+
+        // Also check near the bottom (footer area) - scroll to pageHeight - viewportHeight
+        const bottomY = Math.max(0, pageHeight - viewportHeight);
+        await page.evaluate((y) => window.scrollTo(0, y), bottomY);
+        await page.waitForTimeout(100);
+
+        const hasBottomContent = await page.evaluate(() => {
+          const viewportHeight = window.innerHeight;
+          const elements = document.querySelectorAll('section, footer');
+          for (const el of elements) {
+            const rect = el.getBoundingClientRect();
+            const inViewport = rect.bottom > 0 && rect.top < viewportHeight;
+            if (inViewport) {
+              const style = window.getComputedStyle(el);
+              if (style.opacity !== '0' && style.visibility !== 'hidden' && style.display !== 'none') {
+                if (el.textContent.trim().length > 0 || el.querySelector('canvas')) {
+                  return true;
+                }
+              }
+            }
+          }
+          return false;
+        });
+
+        expect(hasBottomContent).toBe(true);
       });
 
       test('Lenis disabled on touch - native scroll works', async ({ page }) => {
-        await page.goto('http://localhost:5173');
+        await page.goto('http://localhost:5175');
         await page.waitForLoadState('networkidle');
 
         // Check that Lenis is not initialized on touch devices
@@ -114,7 +138,7 @@ test.describe('Mobile viewport content rendering', () => {
       });
 
       test('Galaxy cursor star trail on low-spec devices', async ({ page }) => {
-        await page.goto('http://localhost:5173');
+        await page.goto('http://localhost:5175');
         await page.waitForLoadState('networkidle');
 
         // Simulate low-spec device (but not reduced motion)
@@ -136,7 +160,7 @@ test.describe('Mobile viewport content rendering', () => {
       });
 
       test('ParticleSystem connections disabled on low-spec', async ({ page }) => {
-        await page.goto('http://localhost:5173');
+        await page.goto('http://localhost:5175');
         await page.waitForLoadState('networkidle');
 
         await page.addInitScript(() => {

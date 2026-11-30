@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence, useMotionValue, useSpring, useTransform } from "framer-motion";
-import { FileDown, Terminal, Rocket } from "lucide-react";
+import { FileDown, Terminal, Rocket, Code, ArrowRight, Sparkles } from "lucide-react";
 import { GREETINGS, CHIPS, PROFILE_IMG } from "../../data/portfolio";
 import ParticleSystem from "./ParticleSystem";
 import { useScrollTrigger, useReducedMotion } from "./ScrollTrigger";
@@ -310,28 +310,30 @@ export default function Hero({ entered, onNavigate, onAsk }) {
             </p>
 
             <div className="flex flex-wrap items-center gap-3 sm:gap-4 mt-6 sm:mt-8">
+              {/* Primary CTA: View Projects */}
               <button
-                data-testid="resume-button"
-                onClick={() => onNavigate("resume")}
-                className="group inline-flex items-center gap-2 sm:gap-2.5 rounded-full bg-gradient-to-r from-cyan-400 to-blue-600 px-5 sm:px-7 py-2.5 sm:py-3 font-mono2 text-xs sm:text-sm font-bold tracking-wide text-[#030509] shadow-[0_0_30px_rgba(0,240,255,0.35)] transition-shadow hover:shadow-[0_0_45px_rgba(0,240,255,0.55)] active:scale-95 touch-action-manipulation touch-target"
+                data-testid="view-projects-button"
+                onClick={() => onNavigate("projects")}
+                className="group inline-flex items-center gap-2 sm:gap-2.5 rounded-full bg-gradient-to-r from-cyan-400 to-blue-600 px-5 sm:px-7 py-2.5 sm:py-3 font-mono2 text-xs sm:text-sm font-bold tracking-wide text-[#05080D] shadow-[0_0_30px_rgba(0,240,255,0.35)] transition-shadow hover:shadow-[0_0_45px_rgba(0,240,255,0.55)] active:scale-95 touch-action-manipulation touch-target"
               >
-                <FileDown className="w-3.5 h-3.5 sm:w-4 sm:h-4 transition-transform group-hover:translate-y-0.5" />
-                Resume
+                <ArrowRight className="w-3.5 h-3.5 sm:w-4 sm:h-4 transition-transform group-hover:translate-x-1" />
+                View Projects
               </button>
+              {/* Secondary CTA: Ask My AI / Contact Me */}
               <button
-                data-testid="ask-me-button"
+                data-testid="ask-ai-button"
                 onClick={onAsk}
                 className="inline-flex items-center gap-2 sm:gap-2.5 rounded-full border border-purple-400/50 bg-purple-400/10 px-5 sm:px-7 py-2.5 sm:py-3 font-mono2 text-xs sm:text-sm font-bold tracking-wide text-purple-200 transition-colors hover:bg-purple-400/20 active:scale-95 touch-action-manipulation touch-target"
               >
-                <Terminal className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-                Ask me anything
+                <Sparkles className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                Ask My AI / Contact Me
               </button>
             </div>
           </motion.div>
         </div>
 
         {/* RIGHT: desktop full terminal with circuit + mobile compact terminal */}
-        {/* Desktop only: full 3D card with circuit board, orbs, floating badges */}
+        {/* Desktop only: full 3D card with circuit board, orbs, floating badges, code editor */}
         <motion.div
           initial={{ opacity: 0, scale: 0.94 }}
           animate={entered ? { opacity: 1, scale: 1 } : {}}
@@ -348,6 +350,43 @@ export default function Hero({ entered, onNavigate, onAsk }) {
               <div className="absolute inset-x-6 top-1/2 -translate-y-1/2">
                 <TerminalCard show={entered} />
               </div>
+
+              {/* Floating code editor window */}
+              <motion.div
+                animate={reducedMotion ? {} : { y: [0, -8, 0], rotate: [0, 1, -1, 0] }}
+                transition={{ duration: 7, repeat: Infinity, ease: "easeInOut" }}
+                className="absolute top-8 right-4 glass border border-cyan-500/20 rounded-xl overflow-hidden pointer-events-none"
+                style={{ width: 280, zIndex: 10 }}
+              >
+                <div className="flex items-center gap-1.5 px-3 py-2 border-b border-white/5 bg-white/[0.03]">
+                  <span className="w-2 h-2 rounded-full bg-red-500/80" />
+                  <span className="w-2 h-2 rounded-full bg-yellow-500/80" />
+                  <span className="w-2 h-2 rounded-full bg-green-500/80" />
+                  <span className="ml-2 font-mono2 text-[9px] text-slate-500">portfolio.js</span>
+                </div>
+                <div className="p-3 font-mono2 text-[10px] leading-relaxed">
+                  <div className="text-slate-400 space-y-0.5">
+                    <motion.div initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 1.2, duration: 0.3 }}>
+                      <span className="text-purple-300">const</span> <span className="text-cyan-300">projects</span> <span className="text-slate-500">=</span> <span className="text-slate-500">[</span>
+                    </motion.div>
+                    <motion.div initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 1.3, duration: 0.3 }} className="pl-4">
+                      <span className="text-cyan-200">"Student Info System"</span><span className="text-slate-500">,</span>
+                    </motion.div>
+                    <motion.div initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 1.35, duration: 0.3 }} className="pl-4">
+                      <span className="text-cyan-200">"BuildHub"</span><span className="text-slate-500">,</span>
+                    </motion.div>
+                    <motion.div initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 1.4, duration: 0.3 }} className="pl-4">
+                      <span className="text-cyan-200">"BuKSU Motorpool"</span><span className="text-slate-500">,</span>
+                    </motion.div>
+                    <motion.div initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 1.45, duration: 0.3 }} className="pl-4">
+                      <span className="text-cyan-200">"BookMe"</span>
+                    </motion.div>
+                    <motion.div initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 1.5, duration: 0.3 }}>
+                      <span className="text-slate-500">];</span> <span className="text-slate-600">// 4 shipped</span>
+                    </motion.div>
+                  </div>
+                </div>
+              </motion.div>
 
               {/* Floating tech badges - enhanced with scroll parallax */}
               <motion.div
