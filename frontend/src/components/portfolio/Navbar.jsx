@@ -13,6 +13,17 @@ const LINKS = [
 
 const EASE = [0.22, 1, 0.36, 1];
 
+// Helper to update URL hash without scrolling (for active state sync)
+const updateHash = (id) => {
+  if (typeof window === "undefined") return;
+  const newHash = `#${id}`;
+  if (window.location.hash !== newHash) {
+    // Use replaceState to avoid adding history entry for IntersectionObserver updates
+    // but use pushState for explicit user navigation
+    history.replaceState(null, "", newHash);
+  }
+};
+
 export default function Navbar({ entered, onNavigate, onAsk }) {
   const [open, setOpen] = useState(false);
   const [activeId, setActiveId] = useState("home");
@@ -43,7 +54,13 @@ export default function Navbar({ entered, onNavigate, onAsk }) {
       const el = document.getElementById(id);
       if (!el) return null;
       const obs = new IntersectionObserver(
-        ([entry]) => { if (entry.isIntersecting) setActiveId(id); },
+        ([entry]) => {
+          if (entry.isIntersecting) {
+            setActiveId(id);
+            // Update URL hash without adding history entry (passive scroll sync)
+            updateHash(id);
+          }
+        },
         { rootMargin: "-30% 0px -60% 0px" }
       );
       obs.observe(el);
@@ -52,11 +69,20 @@ export default function Navbar({ entered, onNavigate, onAsk }) {
     return () => observers.forEach((o) => o?.disconnect());
   }, [entered]);
 
+  // Handle navigation with proper URL hash update and history entry
   const go = useCallback((id) => {
     setOpen(false);
-    // Use setTimeout to allow the drawer to close animation to start
-    // before triggering navigation - helps on low-spec devices
+    // Close drawer first, then navigate with URL hash update
     requestAnimationFrame(() => {
+      // Update URL hash and add to browser history for explicit user navigation
+      if (typeof window !== "undefined") {
+        const newHash = `#${id}`;
+        // Use pushState to add to browser history (user-initiated navigation)
+        if (window.location.hash !== newHash) {
+          history.pushState(null, "", newHash);
+        }
+      }
+      // Trigger the actual scroll navigation
       onNavigate(id);
     });
   }, [onNavigate]);
@@ -75,6 +101,20 @@ export default function Navbar({ entered, onNavigate, onAsk }) {
       onAsk();
     });
   }, [onAsk]);
+
+  // Handle browser back/forward navigation - sync active state
+  useEffect(() => {
+    const handlePopState = () => {
+      const hash = window.location.hash.slice(1);
+      if (hash && LINKS.some(l => l.id === hash)) {
+        setActiveId(hash);
+      } else if (!hash) {
+        setActiveId("home");
+      }
+    };
+    window.addEventListener("popstate", handlePopState);
+    return () => window.removeEventListener("popstate", handlePopState);
+  }, []);
 
   return (
     <motion.header

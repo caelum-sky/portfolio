@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useMemo } from "react";
 import { useDeviceCapabilities } from "@/lib/deviceCapabilities";
 
 /**
@@ -6,18 +6,22 @@ import { useDeviceCapabilities } from "@/lib/deviceCapabilities";
  *
  * Features:
  * - Multi-layer starfield with organic twinkling (4 star types)
- * - Shooting stars (diagonal, cyan/white trail, infrequent)
- * - 5 distinct rotating planets with unique appearances
+ * - Shooting stars (diagonal, cyan/white trail, infrequent ~1 per 8-15s)
+ * - 5 distinct rotating planets with unique appearances positioned by section
  * - Orbital systems with elliptical paths and orbiting moons
  * - Parallax depth (mouse-responsive on desktop, layered star speeds)
  * - Respects prefers-reduced-motion
  * - Pauses when tab hidden, responsive particle counts
+ * - 60fps desktop / 30fps mobile target
  */
 export default function Starfield() {
   const ref = useRef(null);
   const { prefersReducedMotion, isLowSpec, starfieldCount } = useDeviceCapabilities();
   const [isVisible, setIsVisible] = useState(true);
-  const [mousePos, setMousePos] = useState({ x: 0.5, y: 0.5 });
+  // Use refs (not state) for values that change every animation frame.
+  // Putting them in state would put them in the effect dependency array and
+  // destroy/recreate the RAF loop every frame — a major performance bug.
+  const mousePos = useRef({ x: 0.5, y: 0.5 });
 
   // Don't render canvas if disabled by device capabilities
   // When prefersReducedMotion is true, still render but with static content
@@ -35,14 +39,174 @@ export default function Starfield() {
     if (typeof window === "undefined" || window.matchMedia("(pointer: coarse)").matches) return;
 
     const handleMouseMove = (e) => {
-      setMousePos({
+      mousePos.current = {
         x: e.clientX / window.innerWidth,
         y: e.clientY / window.innerHeight,
-      });
+      };
     };
     window.addEventListener("mousemove", handleMouseMove);
     return () => window.removeEventListener("mousemove", handleMouseMove);
   }, []);
+
+  // Planet definitions - 5 distinct planets, each anchored to a section
+  // They maintain their relative position as user scrolls, creating parallax depth
+  const PLANET_DEFINITIONS = useMemo(() => [
+    {
+      // 1. Cyan-Blue Ice World - anchored near Hero/Home section
+      id: "ice-world",
+      sectionAnchor: "home",
+      type: "ice",
+      baseColor: "#00f0ff",
+      secondaryColor: "#00b8d4",
+      glowColor: "rgba(0, 240, 255, 0.4)",
+      radius: 80,
+      baseOrbitRadius: 380,
+      orbitSpeed: 0.00012,
+      orbitEccentricity: 0.1,
+      orbitAngle: 0,
+      rotationSpeed: 0.0003,
+      hasRings: false,
+      rings: null,
+      moons: [
+        { radius: 12, distance: 110, speed: 0.002, color: "#a0d0ff" },
+        { radius: 8, distance: 140, speed: 0.0015, color: "#80c0ff" },
+      ],
+    },
+    {
+      // 2. Purple Gas Giant - anchored near About section
+      id: "purple-giant",
+      sectionAnchor: "about",
+      type: "gas",
+      baseColor: "#a855f7",
+      secondaryColor: "#7c3aed",
+      glowColor: "rgba(168, 85, 247, 0.35)",
+      radius: 100,
+      baseOrbitRadius: 520,
+      orbitSpeed: 0.00008,
+      orbitEccentricity: 0.15,
+      orbitAngle: 2.5,
+      rotationSpeed: 0.0005,
+      hasRings: false,
+      rings: null,
+      moons: [
+        { radius: 15, distance: 140, speed: 0.0018, color: "#d8b4fe" },
+        { radius: 10, distance: 170, speed: 0.0012, color: "#c4b5fd" },
+        { radius: 7, distance: 200, speed: 0.0009, color: "#ddd6fe" },
+      ],
+    },
+    {
+      // 3. Dark Blue Gas Giant - anchored near Skills section
+      id: "dark-giant",
+      sectionAnchor: "languages-tools",
+      type: "gas-dark",
+      baseColor: "#1e3a5f",
+      secondaryColor: "#0f172a",
+      glowColor: "rgba(30, 58, 95, 0.3)",
+      radius: 90,
+      baseOrbitRadius: 680,
+      orbitSpeed: 0.00005,
+      orbitEccentricity: 0.08,
+      orbitAngle: 4.2,
+      rotationSpeed: 0.0004,
+      hasRings: false,
+      rings: null,
+      moons: [
+        { radius: 14, distance: 125, speed: 0.0022, color: "#3b82f6" },
+        { radius: 9, distance: 160, speed: 0.0016, color: "#60a5fa" },
+      ],
+    },
+    {
+      // 4. Saturn-like with Rings - anchored near Experience/Projects
+      id: "saturn",
+      sectionAnchor: "experience",
+      type: "saturn",
+      baseColor: "#facc15",
+      secondaryColor: "#f59e0b",
+      glowColor: "rgba(250, 204, 21, 0.3)",
+      radius: 85,
+      baseOrbitRadius: 480,
+      orbitSpeed: 0.0001,
+      orbitEccentricity: 0.12,
+      orbitAngle: 1.2,
+      rotationSpeed: 0.0006,
+      hasRings: true,
+      rings: {
+        innerRadius: 105,
+        outerRadius: 155,
+        color: "rgba(250, 204, 21, 0.25)",
+        ringColor1: "rgba(250, 204, 21, 0.35)",
+        ringColor2: "rgba(245, 158, 11, 0.25)",
+        rotationSpeed: 0.0002,
+      },
+      moons: [
+        { radius: 16, distance: 180, speed: 0.0015, color: "#fde047" },
+        { radius: 11, distance: 220, speed: 0.0011, color: "#fef08a" },
+        { radius: 8, distance: 260, speed: 0.0008, color: "#fef9c3" },
+      ],
+    },
+    {
+      // 5. Small Rocky Moon/Planet - anchored near Certifications/Contact
+      id: "rocky-moon",
+      sectionAnchor: "certifications",
+      type: "rocky",
+      baseColor: "#64748b",
+      secondaryColor: "#475569",
+      glowColor: "rgba(100, 116, 139, 0.2)",
+      radius: 45,
+      baseOrbitRadius: 280,
+      orbitSpeed: 0.00025,
+      orbitEccentricity: 0.2,
+      orbitAngle: 5.5,
+      rotationSpeed: 0.0002,
+      hasRings: false,
+      rings: null,
+      moons: [],
+    },
+  ], []);
+
+  // Star types with different characteristics - 4 distinct types
+  const STAR_TYPES = useMemo(() => [
+    { // Tiny - most numerous, subtle twinkle, farthest depth
+      countFactor: 0.5,
+      sizeRange: [0.3, 0.7],
+      speedRange: [0.015, 0.035],
+      twinkleSpeed: [0.02, 0.05],
+      twinkleAmp: 0.4,
+      baseAlpha: 0.15,
+      color: "#a5d6ff",
+      parallaxDepth: 0.15,
+    },
+    { // Small - standard stars
+      countFactor: 0.3,
+      sizeRange: [0.6, 1.2],
+      speedRange: [0.01, 0.025],
+      twinkleSpeed: [0.015, 0.04],
+      twinkleAmp: 0.5,
+      baseAlpha: 0.25,
+      color: "#cfe9ff",
+      parallaxDepth: 0.25,
+    },
+    { // Medium - brighter, slower
+      countFactor: 0.15,
+      sizeRange: [1.0, 1.8],
+      speedRange: [0.005, 0.015],
+      twinkleSpeed: [0.01, 0.03],
+      twinkleAmp: 0.6,
+      baseAlpha: 0.35,
+      color: "#e8f4ff",
+      parallaxDepth: 0.4,
+    },
+    { // Bright - rare, prominent twinkle, closest depth
+      countFactor: 0.05,
+      sizeRange: [1.5, 2.5],
+      speedRange: [0.002, 0.01],
+      twinkleSpeed: [0.008, 0.02],
+      twinkleAmp: 0.7,
+      baseAlpha: 0.5,
+      color: "#ffffff",
+      parallaxDepth: 0.6,
+    },
+  ], []);
 
   // Main canvas animation
   useEffect(() => {
@@ -56,113 +220,12 @@ export default function Starfield() {
     let stars = [];
     let shootingStars = [];
     let planets = [];
-    let moons = [];
-    let time = 0;
+    let lastTime = 0;
+    let frameCount = 0;
 
-    // Planet definitions - 5 distinct planets
-    const PLANET_DEFINITIONS = [
-      {
-        // 1. Cyan-Blue Ice World
-        type: "ice",
-        baseColor: "#00f0ff",
-        secondaryColor: "#00b8d4",
-        glowColor: "rgba(0, 240, 255, 0.4)",
-        radius: 80,
-        orbitRadius: 400,
-        orbitSpeed: 0.00015,
-        orbitEccentricity: 0.1,
-        orbitAngle: 0,
-        rotationSpeed: 0.0003,
-        hasRings: false,
-        rings: null,
-        moons: [
-          { radius: 12, distance: 110, speed: 0.002, color: "#a0d0ff" },
-          { radius: 8, distance: 140, speed: 0.0015, color: "#80c0ff" },
-        ],
-      },
-      {
-        // 2. Purple Gas Giant
-        type: "gas",
-        baseColor: "#a855f7",
-        secondaryColor: "#7c3aed",
-        glowColor: "rgba(168, 85, 247, 0.35)",
-        radius: 100,
-        orbitRadius: 550,
-        orbitSpeed: 0.00008,
-        orbitEccentricity: 0.15,
-        orbitAngle: 2.5,
-        rotationSpeed: 0.0005,
-        hasRings: false,
-        rings: null,
-        moons: [
-          { radius: 15, distance: 140, speed: 0.0018, color: "#d8b4fe" },
-          { radius: 10, distance: 170, speed: 0.0012, color: "#c4b5fd" },
-          { radius: 7, distance: 200, speed: 0.0009, color: "#ddd6fe" },
-        ],
-      },
-      {
-        // 3. Dark Blue Gas Giant
-        type: "gas-dark",
-        baseColor: "#1e3a5f",
-        secondaryColor: "#0f172a",
-        glowColor: "rgba(30, 58, 95, 0.3)",
-        radius: 90,
-        orbitRadius: 700,
-        orbitSpeed: 0.00005,
-        orbitEccentricity: 0.08,
-        orbitAngle: 4.2,
-        rotationSpeed: 0.0004,
-        hasRings: false,
-        rings: null,
-        moons: [
-          { radius: 14, distance: 125, speed: 0.0022, color: "#3b82f6" },
-          { radius: 9, distance: 160, speed: 0.0016, color: "#60a5fa" },
-        ],
-      },
-      {
-        // 4. Saturn-like with Rings
-        type: "saturn",
-        baseColor: "#facc15",
-        secondaryColor: "#f59e0b",
-        glowColor: "rgba(250, 204, 21, 0.3)",
-        radius: 85,
-        orbitRadius: 500,
-        orbitSpeed: 0.0001,
-        orbitEccentricity: 0.12,
-        orbitAngle: 1.2,
-        rotationSpeed: 0.0006,
-        hasRings: true,
-        rings: {
-          innerRadius: 105,
-          outerRadius: 155,
-          color: "rgba(250, 204, 21, 0.25)",
-          ringColor1: "rgba(250, 204, 21, 0.35)",
-          ringColor2: "rgba(245, 158, 11, 0.25)",
-          rotationSpeed: 0.0002,
-        },
-        moons: [
-          { radius: 16, distance: 180, speed: 0.0015, color: "#fde047" },
-          { radius: 11, distance: 220, speed: 0.0011, color: "#fef08a" },
-          { radius: 8, distance: 260, speed: 0.0008, color: "#fef9c3" },
-        ],
-      },
-      {
-        // 5. Small Rocky Moon/Planet
-        type: "rocky",
-        baseColor: "#64748b",
-        secondaryColor: "#475569",
-        glowColor: "rgba(100, 116, 139, 0.2)",
-        radius: 45,
-        orbitRadius: 300,
-        orbitSpeed: 0.00025,
-        orbitEccentricity: 0.2,
-        orbitAngle: 5.5,
-        rotationSpeed: 0.0002,
-        hasRings: false,
-        rings: null,
-        moons: [],
-      },
-    ];
+    // Target frame rate: 60fps desktop, 30fps mobile (controlled by requestAnimationFrame)
+    // We'll use a simple frame skip for low-spec devices
+    const frameSkip = isLowSpec ? 2 : 1;
 
     const initPlanets = () => {
       planets = PLANET_DEFINITIONS.map((def, i) => ({
@@ -175,50 +238,6 @@ export default function Starfield() {
         ringRotation: 0,
       }));
     };
-
-    // Star types with different characteristics
-    const STAR_TYPES = [
-      { // Tiny - most numerous, subtle twinkle
-        countFactor: 0.5,
-        sizeRange: [0.3, 0.7],
-        speedRange: [0.015, 0.035],
-        twinkleSpeed: [0.02, 0.05],
-        twinkleAmp: 0.4,
-        baseAlpha: 0.15,
-        color: "#a5d6ff",
-        parallaxDepth: 0.15,
-      },
-      { // Small - standard stars
-        countFactor: 0.3,
-        sizeRange: [0.6, 1.2],
-        speedRange: [0.01, 0.025],
-        twinkleSpeed: [0.015, 0.04],
-        twinkleAmp: 0.5,
-        baseAlpha: 0.25,
-        color: "#cfe9ff",
-        parallaxDepth: 0.25,
-      },
-      { // Medium - brighter, slower
-        countFactor: 0.15,
-        sizeRange: [1.0, 1.8],
-        speedRange: [0.005, 0.015],
-        twinkleSpeed: [0.01, 0.03],
-        twinkleAmp: 0.6,
-        baseAlpha: 0.35,
-        color: "#e8f4ff",
-        parallaxDepth: 0.4,
-      },
-      { // Bright - rare, prominent twinkle
-        countFactor: 0.05,
-        sizeRange: [1.5, 2.5],
-        speedRange: [0.002, 0.01],
-        twinkleSpeed: [0.008, 0.02],
-        twinkleAmp: 0.7,
-        baseAlpha: 0.5,
-        color: "#ffffff",
-        parallaxDepth: 0.6,
-      },
-    ];
 
     const seed = () => {
       stars = [];
@@ -250,14 +269,20 @@ export default function Starfield() {
       if (prefersReducedMotion) return;
 
       // Infrequent: ~1 every 8-15 seconds
-      if (Math.random() > 0.0008) return;
+      // At 60fps: 8s = 480 frames, 15s = 900 frames
+      // Probability per frame: 1/480 ≈ 0.002 to 1/900 ≈ 0.0011
+      if (Math.random() > 0.0012) return;
 
       const fromTop = Math.random() > 0.5;
       const startX = fromTop ? Math.random() * w * 0.8 + w * 0.1 : -50;
       const startY = fromTop ? -50 : Math.random() * h * 0.8 + h * 0.1;
-      const angle = fromTop ? Math.PI / 4 + Math.random() * Math.PI / 4 : -Math.PI / 4 - Math.random() * Math.PI / 4;
+      // Diagonal angles: top-left to bottom-right or top-right to bottom-left
+      const angle = fromTop
+        ? Math.PI / 4 + Math.random() * Math.PI / 4  // 45-90 degrees
+        : -Math.PI / 4 - Math.random() * Math.PI / 4; // -45 to -90 degrees
       const speed = 8 + Math.random() * 6;
       const length = 80 + Math.random() * 120;
+      // Cyan or white trails
       const color = Math.random() > 0.5 ? "#00f0ff" : "#ffffff";
 
       shootingStars.push({
@@ -286,19 +311,24 @@ export default function Starfield() {
     resize();
     window.addEventListener("resize", resize);
 
-    let raf;
     const draw = (timestamp) => {
-      const dt = timestamp - (draw.lastTime || timestamp);
-      draw.lastTime = timestamp;
-      time += dt * 0.001;
+      // Frame rate control for low-spec devices
+      frameCount++;
+      if (frameCount % frameSkip !== 0) {
+        raf = requestAnimationFrame(draw);
+        return;
+      }
+
+      const dt = timestamp - (lastTime || timestamp);
+      lastTime = timestamp;
 
       ctx.clearRect(0, 0, w, h);
 
       // Parallax offset based on mouse position (desktop only) - disabled for reduced motion
-      const parallaxX = prefersReducedMotion ? 0 : (mousePos.x - 0.5) * 60;
-      const parallaxY = prefersReducedMotion ? 0 : (mousePos.y - 0.5) * 40;
+      const parallaxX = prefersReducedMotion ? 0 : (mousePos.current.x - 0.5) * 80;
+      const parallaxY = prefersReducedMotion ? 0 : (mousePos.current.y - 0.5) * 50;
 
-      // Draw stars with parallax depth layers
+      // Draw stars with parallax depth layers (4 layers)
       for (let i = 0; i < stars.length; i++) {
         const s = stars[i];
 
@@ -351,7 +381,7 @@ export default function Starfield() {
           ss.x += ss.vx;
           ss.y += ss.vy;
 
-          // Draw trail
+          // Draw trail with gradient fade
           ctx.lineCap = "round";
           for (let j = 0; j < ss.trail.length; j++) {
             const t = ss.trail[j];
@@ -378,17 +408,32 @@ export default function Starfield() {
         }
       }
 
-      // Draw planets (back to front for depth)
-      const sortedPlanets = [...planets].sort((a, b) => b.orbitRadius - a.orbitRadius);
+      // Draw planets - positioned relative to their anchor sections with scroll parallax
+      const sortedPlanets = [...planets].sort((a, b) => b.baseOrbitRadius - a.baseOrbitRadius);
 
       for (const planet of sortedPlanets) {
         // Update orbit position (elliptical)
         planet.orbitAngle += planet.orbitSpeed * dt;
-        const orbitX = Math.cos(planet.orbitAngle) * planet.orbitRadius * (1 + planet.orbitEccentricity * Math.cos(planet.orbitAngle * 2));
-        const orbitY = Math.sin(planet.orbitAngle) * planet.orbitRadius * (1 - planet.orbitEccentricity * 0.5);
+
+        // Elliptical orbit calculation
+        const eccentricity = planet.orbitEccentricity;
+        const orbitX = Math.cos(planet.orbitAngle) * planet.baseOrbitRadius * (1 + eccentricity * Math.cos(planet.orbitAngle * 2));
+        const orbitY = Math.sin(planet.orbitAngle) * planet.baseOrbitRadius * (1 - eccentricity * 0.5);
+
+        // Anchor planet to its section's position in the viewport.
+        // sectionOffset is 0 when the section is centered, negative when it has
+        // scrolled above, positive when it is still below. Multiplying by a
+        // parallax factor keeps each planet drifting smoothly with the scroll
+        // (no hard pop-in at the viewport edge) while its own elliptical orbit
+        // adds motion on top.
+        const sectionEl = document.getElementById(planet.sectionAnchor);
+        const sectionRect = sectionEl ? sectionEl.getBoundingClientRect() : null;
+        const sectionOffset = sectionRect
+          ? sectionRect.top + sectionRect.height / 2 - h / 2
+          : 0;
 
         const centerX = w / 2 + orbitX + parallaxX * 0.3;
-        const centerY = h / 2 + orbitY + parallaxY * 0.3;
+        const centerY = h / 2 + sectionOffset * 0.4 + orbitY + parallaxY * 0.3;
 
         // Update rotation
         if (!prefersReducedMotion) {
@@ -430,7 +475,7 @@ export default function Starfield() {
           ctx.rotate(planet.ringRotation);
           ctx.scale(1, 0.35); // Elliptical rings
 
-          // Outer ring
+          // Outer ring with gradient
           const ringGrad1 = ctx.createRadialGradient(0, 0, planet.rings.innerRadius, 0, 0, planet.rings.outerRadius);
           ringGrad1.addColorStop(0, planet.rings.ringColor1);
           ringGrad1.addColorStop(0.5, planet.rings.color);
@@ -468,7 +513,7 @@ export default function Starfield() {
 
         // Add surface detail (bands for gas giants, ice patterns for ice world)
         if (planet.type === "gas" || planet.type === "gas-dark") {
-          // Atmospheric bands
+          // Atmospheric bands - rotating with planet
           for (let b = 0; b < 4; b++) {
             const bandY = centerY - planet.radius * 0.6 + b * planet.radius * 0.4;
             const bandHeight = planet.radius * 0.15;
@@ -479,11 +524,14 @@ export default function Starfield() {
             ctx.arc(centerX, centerY, planet.radius, 0, Math.PI * 2);
             ctx.clip();
             ctx.fillStyle = planet.type === "gas" ? `rgba(255,255,255,${bandAlpha})` : `rgba(255,255,255,${bandAlpha * 0.5})`;
-            ctx.fillRect(centerX - planet.radius, bandY, planet.radius * 2, bandHeight);
+            // Rotate bands with planet rotation
+            ctx.translate(centerX, centerY);
+            ctx.rotate(planet.rotation * 0.5);
+            ctx.fillRect(-planet.radius, bandY - centerY, planet.radius * 2, bandHeight);
             ctx.restore();
           }
         } else if (planet.type === "ice") {
-          // Ice cracks/crater highlights
+          // Ice cracks/crater highlights - rotating
           for (let c = 0; c < 3; c++) {
             const angle = planet.rotation + c * 2.1;
             const cx = centerX + Math.cos(angle) * planet.radius * 0.3;
@@ -519,13 +567,14 @@ export default function Starfield() {
       ctx.globalAlpha = 1;
       raf = requestAnimationFrame(draw);
     };
-    raf = requestAnimationFrame(draw);
+
+    let raf = requestAnimationFrame(draw);
 
     return () => {
       cancelAnimationFrame(raf);
       window.removeEventListener("resize", resize);
     };
-  }, [canvasEnabled, isVisible, prefersReducedMotion, starfieldCount, mousePos]);
+  }, [canvasEnabled, isVisible, prefersReducedMotion, starfieldCount, isLowSpec, PLANET_DEFINITIONS, STAR_TYPES]);
 
   if (!canvasEnabled) return null;
 
