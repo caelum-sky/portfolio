@@ -10,7 +10,7 @@ import Navbar from "@/components/portfolio/Navbar";
 import Hero from "@/components/portfolio/Hero";
 import Marquee from "@/components/portfolio/Marquee";
 import About from "@/components/portfolio/About";
-import Skills from "@/components/portfolio/Skills";
+import LanguagesAndTools from "@/components/portfolio/Skills";
 import Experience from "@/components/portfolio/Experience";
 import Projects from "@/components/portfolio/Projects";
 import { Achievements, Certifications } from "@/components/portfolio/Credentials";
@@ -174,7 +174,7 @@ function App() {
         <Hero entered={entered} onNavigate={scrollTo} onAsk={() => setAmaOpen(true)} />
         <Marquee />
         <About />
-        <Skills />
+        <LanguagesAndTools />
         <Experience />
         <Projects />
         <Achievements />

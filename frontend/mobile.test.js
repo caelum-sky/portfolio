@@ -9,7 +9,7 @@ const VIEWPORTS = [
 
 const SECTIONS = [
   { id: 'about', testId: 'about-section' },
-  { id: 'skills', testId: 'skills-section' },
+  { id: 'skills', testId: 'languages-tools-section' },
   { id: 'experience', testId: 'experience-section' },
   { id: 'projects', testId: 'projects-section' },
   { id: 'achievements', testId: 'achievements-section' },
@@ -25,7 +25,7 @@ test.describe('Mobile viewport content rendering', () => {
 
       for (const section of SECTIONS) {
         test(`Section ${section.id} renders content`, async ({ page }) => {
-          await page.goto('http://localhost:5175');
+          await page.goto('http://localhost:5173');
           await page.waitForLoadState('networkidle');
 
           // Scroll to the section
@@ -55,7 +55,7 @@ test.describe('Mobile viewport content rendering', () => {
       }
 
       test('Full page scroll - no blank screens', async ({ page }) => {
-        await page.goto('http://localhost:5175');
+        await page.goto('http://localhost:5173');
         await page.waitForLoadState('networkidle');
 
         // Get full page height
@@ -121,7 +121,7 @@ test.describe('Mobile viewport content rendering', () => {
       });
 
       test('Lenis disabled on touch - native scroll works', async ({ page }) => {
-        await page.goto('http://localhost:5175');
+        await page.goto('http://localhost:5173');
         await page.waitForLoadState('networkidle');
 
         // Check that Lenis is not initialized on touch devices
@@ -138,7 +138,7 @@ test.describe('Mobile viewport content rendering', () => {
       });
 
       test('Galaxy cursor star trail on low-spec devices', async ({ page }) => {
-        await page.goto('http://localhost:5175');
+        await page.goto('http://localhost:5173');
         await page.waitForLoadState('networkidle');
 
         // Simulate low-spec device (but not reduced motion)
@@ -160,7 +160,7 @@ test.describe('Mobile viewport content rendering', () => {
       });
 
       test('ParticleSystem connections disabled on low-spec', async ({ page }) => {
-        await page.goto('http://localhost:5175');
+        await page.goto('http://localhost:5173');
         await page.waitForLoadState('networkidle');
 
         await page.addInitScript(() => {

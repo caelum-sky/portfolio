@@ -14,15 +14,6 @@ const DISCIPLINE_ICONS = {
   diagram: GitBranch,
 };
 
-const TAG_ICONS = {
-  chart: BarChart2,
-  code: Code2,
-  database: Database,
-  zap: Zap,
-  globe: Globe,
-  terminal: Terminal,
-};
-
 const DISCIPLINE_THEMES = [
   { accent: "cyan", glow: "rgba(0, 240, 255, 0.3)", iconBg: "bg-cyan-400/10", border: "border-cyan-400/30" },
   { accent: "purple", glow: "rgba(168, 85, 247, 0.3)", iconBg: "bg-purple-400/10", border: "border-purple-400/30" },
@@ -32,68 +23,74 @@ const DISCIPLINE_THEMES = [
   { accent: "blue", glow: "rgba(59, 130, 246, 0.3)", iconBg: "bg-blue-400/10", border: "border-blue-400/30" },
 ];
 
-// Color mapping for TAG_GROUPS
-const TAG_COLORS = {
+const SKILL_TAG_COLORS = {
   cyan: { r: 0, g: 240, b: 255, hex: "#00f0ff" },
   red: { r: 239, g: 68, b: 68, hex: "#ef4444" },
   purple: { r: 168, g: 85, b: 247, hex: "#a855f7" },
   gold: { r: 250, g: 204, b: 21, hex: "#facc15" },
   emerald: { r: 16, g: 185, b: 129, hex: "#10b981" },
+  green: { r: 46, g: 204, b: 113, hex: "#29cf7b" },
 };
 
-function getTagColor(group) {
-  return TAG_COLORS[group.color] || TAG_COLORS.emerald;
+function getSkillTagColor(group) {
+  return SKILL_TAG_COLORS[group.color] || SKILL_TAG_COLORS.emerald;
 }
 
-function rgba(group, alpha) {
-  const c = getTagColor(group);
+function getSkillRgba(group, alpha) {
+  const c = getSkillTagColor(group);
   return `rgba(${c.r}, ${c.g}, ${c.b}, ${alpha})`;
 }
 
-export default function Skills() {
+export default function LanguagesAndTools() {
   const reducedMotion = useReducedMotion();
   const sectionRef = useRef(null);
   const { ref: gridRef, isVisible, progress } = useScrollTrigger({
     threshold: Array.from({ length: 21 }, (_, i) => i / 20),
-    triggerOnce: false,
+    triggerOnce: true,
   });
 
   return (
     <section
-      id="skills"
+      id="languages-tools"
       ref={sectionRef}
-      className="relative py-20 sm:py-28 overflow-hidden"
-      data-testid="skills-section"
+      className="relative py-24 sm:py-32 overflow-hidden"
+      data-testid="languages-tools-section"
     >
-      {/* Ambient glow - now with subtle parallax */}
+      {/* Subtle animated background */}
       <motion.div
-        style={{ y: progress ? progress * 30 : 0 }}
-        animate={reducedMotion ? {} : { y: [0, 15, 0] }}
-        transition={{ duration: 8, repeat: Infinity, ease: "easeInOut" }}
-        className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[400px] rounded-full bg-cyan-500/4 blur-[120px] pointer-events-none"
-      />
+        className="absolute inset-0 bg-gradient-to-br from-gray-900 to-gray-950"
+        animate={{ y: progress ? progress * 10 : 0 }}
+        transition={{ duration: 12, ease: "easeInOut" }}
+      >
+        <motion.div
+          className="absolute inset-0 bg-cyan-900/5"
+          animate={{ y: progress ? progress * 5 : 0 }}
+          transition={{ duration: 14, ease: "easeInOut" }}
+          style={{ willChange: "transform" }}
+        />
+      </motion.div>
 
       <div className="max-w-6xl mx-auto px-4 sm:px-5">
         <SectionHead
           index="02"
-          eyebrow="What I Build"
-          title="Core Disciplines"
-          sub="From spinning up a Laravel API to packaging an Android build to configuring a Cisco topology — here's what I actually do."
+          eyebrow="TECHNOLOGICAL ARSENAL / 02"
+          title="Languages & Tools"
+          sub="The concrete technologies I reach for across every layer — grouped by domain."
         />
 
-        {/* DISCIPLINES Grid: 1 col on mobile, 2 on sm, 3 on lg */}
+        {/* DISCIPLINES Grid */}
         <div
           ref={gridRef}
-          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5 mb-16"
+          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8 mb-16"
           style={{ opacity: 1, transform: "translateY(0)" }}
         >
           {DISCIPLINES.map((d, i) => {
             const Icon = DISCIPLINE_ICONS[d.icon];
             const theme = DISCIPLINE_THEMES[i % DISCIPLINE_THEMES.length];
+
             return (
-              <Reveal key={d.title} delay={i * 0.06}>
+              <Reveal key={d.title} delay={i * 0.08}>
                 <motion.div
-                  data-testid={`discipline-card-${i}`}
                   whileHover={{
                     y: -4,
                     borderColor: theme.glow,
@@ -101,7 +98,7 @@ export default function Skills() {
                   }}
                   whileTap={{ scale: 0.98 }}
                   transition={{ type: "spring", stiffness: 300, damping: 22 }}
-                  className="group relative h-full glass rounded-2xl border p-5 sm:p-6 transition-all duration-300 overflow-hidden"
+                  className="group relative h-full glass rounded-2xl border p-6 sm:p-8 transition-all duration-300 overflow-hidden"
                   style={{
                     borderColor: theme.border,
                     boxShadow: `inset 0 1px 0 rgba(255,255,255,0.05)`,
@@ -110,35 +107,10 @@ export default function Skills() {
                   {/* Animated border gradient on hover */}
                   <motion.div
                     className="absolute inset-0 rounded-2xl pointer-events-none"
-                    animate={{
-                      opacity: [0, 0.3, 0],
-                      borderColor: [theme.glow, theme.glow, theme.glow],
-                    }}
+                    animate={reducedMotion ? {} : { opacity: [0, 0.3, 0] }}
                     transition={{ duration: 3, repeat: Infinity, ease: "easeInOut" }}
                     style={{ borderWidth: "1px", borderStyle: "solid" }}
                   />
-
-                  {/* Floating particles inside card on hover */}
-                  <motion.div
-                    className="absolute inset-0 pointer-events-none overflow-hidden rounded-2xl"
-                    initial={{ opacity: 0 }}
-                    whileHover={{ opacity: 1 }}
-                    transition={{ duration: 0.3 }}
-                  >
-                    {[...Array(3)].map((_, idx) => (
-                      <motion.div
-                        key={idx}
-                        className="absolute w-1.5 h-1.5 rounded-full pointer-events-none"
-                        style={{
-                          background: theme.glow.replace("0.3", "0.6"),
-                          left: `${15 + idx * 30}%`,
-                          top: `${20 + idx * 25}%`,
-                        }}
-                        animate={reducedMotion ? {} : { scale: [0.5, 1, 0.5], opacity: [0.3, 0.8, 0.3] }}
-                        transition={{ duration: 2 + idx * 0.5, repeat: Infinity, delay: idx * 0.3, ease: "easeInOut" }}
-                      />
-                    ))}
-                  </motion.div>
 
                   {/* Icon with dynamic glow */}
                   <motion.div
@@ -151,6 +123,7 @@ export default function Skills() {
                     }}
                   >
                     <Icon className="w-4.5 h-4.5 sm:w-5 sm:h-5" style={{ color: theme.accent === "cyan" ? "#00f0ff" : theme.accent === "purple" ? "#a855f7" : theme.accent === "emerald" ? "#10b981" : theme.accent === "orange" ? "#f97316" : theme.accent === "red" ? "#ef4444" : "#3b82f6" }} />
+
                     {/* Ring animation */}
                     <motion.div
                       className="absolute inset-0 rounded-xl pointer-events-none"
@@ -184,7 +157,7 @@ export default function Skills() {
                     transition={{ delay: 0.2 + i * 0.03, duration: 0.4, staggerChildren: 0.03 }}
                     className="flex flex-wrap gap-1 sm:gap-1.5 relative z-10"
                   >
-                    {d.techs.map((t, ti) => (
+                    {d.techs.map((t) => (
                       <motion.span
                         key={t}
                         initial={{ scale: 0.8, opacity: 0 }}
@@ -210,28 +183,23 @@ export default function Skills() {
 
         {/* TECH STACK Deep Dive - Tag Groups */}
         <Reveal delay={DISCIPLINES.length * 0.06}>
-          <SectionHead
-            index="02"
-            eyebrow="Tech Stack"
-            title="Languages & Tools"
-            sub="The concrete technologies I reach for across every layer — grouped by domain."
-          />
           <div className="space-y-6">
             {TAG_GROUPS.map((group, gi) => {
-              const color = getTagColor(group);
-              const borderColor = rgba(group, 0.2);
-              const bgColor = rgba(group, 0.15);
-              const borderHoverColor = rgba(group, 0.3);
-              const tagBorderColor = rgba(group, 0.4);
-              const tagBgColor = rgba(group, 0.08);
+              const color = getSkillTagColor(group);
+              const borderColor = getSkillRgba(group, 0.2);
+              const bgColor = getSkillRgba(group, 0.15);
+              const borderHoverColor = getSkillRgba(group, 0.3);
+              const tagBorderColor = getSkillRgba(group, 0.4);
+              const tagBgColor = getSkillRgba(group, 0.08);
+
               return (
                 <motion.div
                   key={group.title}
+                  className="glass border rounded-2xl p-4 sm:p-6 overflow-hidden"
+                  style={{ borderColor }}
                   initial={{ opacity: 0, y: 20 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: gi * 0.08, duration: 0.5 }}
-                  className="glass border rounded-2xl p-4 sm:p-6 overflow-hidden"
-                  style={{ borderColor }}
                 >
                   <div className="flex items-center gap-2 sm:gap-3 mb-3 sm:mb-4">
                     <motion.div
@@ -252,8 +220,8 @@ export default function Skills() {
                         key={tag}
                         initial={{ scale: 0.8, opacity: 0 }}
                         animate={{ scale: 1, opacity: 1 }}
-                        transition={{ delay: gi * 0.08 + ti * 0.02, duration: 0.3 }}
                         whileHover={{ scale: 1.05, y: -1 }}
+                        transition={{ delay: gi * 0.08 + ti * 0.02, duration: 0.3 }}
                         className="rounded-full border px-2.5 py-1 font-mono2 text-[9px] sm:text-[10px] transition-all cursor-default"
                         style={{
                           borderColor: tagBorderColor,
