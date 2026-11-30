@@ -4,7 +4,7 @@ import { Menu, X, Terminal } from "lucide-react";
 
 const LINKS = [
   { id: "about", label: "About" },
-  { id: "skills", label: "Skills" },
+  { id: "languages-tools", label: "Skills" },
   { id: "experience", label: "Experience" },
   { id: "projects", label: "Projects" },
   { id: "certifications", label: "Certifications" },
@@ -38,7 +38,7 @@ export default function Navbar({ entered, onNavigate, onAsk }) {
 
   // track active section via IntersectionObserver
   useEffect(() => {
-    const sections = ["home", "about", "skills", "experience", "projects", "certifications", "contact"];
+    const sections = ["home", "about", "languages-tools", "experience", "projects", "certifications", "contact"];
     const observers = sections.map((id) => {
       const el = document.getElementById(id);
       if (!el) return null;

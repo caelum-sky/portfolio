@@ -1,34 +1,275 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useDeviceCapabilities } from "@/lib/deviceCapabilities";
 
+/**
+ * Enhanced Cosmic Background — Starfield, Planets, Orbits & Shooting Stars
+ *
+ * Features:
+ * - Multi-layer starfield with organic twinkling (4 star types)
+ * - Shooting stars (diagonal, cyan/white trail, infrequent)
+ * - 5 distinct rotating planets with unique appearances
+ * - Orbital systems with elliptical paths and orbiting moons
+ * - Parallax depth (mouse-responsive on desktop, layered star speeds)
+ * - Respects prefers-reduced-motion
+ * - Pauses when tab hidden, responsive particle counts
+ */
 export default function Starfield() {
   const ref = useRef(null);
   const { prefersReducedMotion, isLowSpec, starfieldCount } = useDeviceCapabilities();
+  const [isVisible, setIsVisible] = useState(true);
+  const [mousePos, setMousePos] = useState({ x: 0.5, y: 0.5 });
 
-  // Don't render if disabled by device capabilities or user preferences
-  const enabled = !prefersReducedMotion && starfieldCount > 0;
+  // Don't render canvas if disabled by device capabilities
+  // When prefersReducedMotion is true, still render but with static content
+  const canvasEnabled = starfieldCount > 0;
 
+  // Track visibility for performance
   useEffect(() => {
-    if (!enabled) return;
+    const handleVisibility = () => setIsVisible(!document.hidden);
+    document.addEventListener("visibilitychange", handleVisibility);
+    return () => document.removeEventListener("visibilitychange", handleVisibility);
+  }, []);
+
+  // Mouse parallax on desktop (non-touch)
+  useEffect(() => {
+    if (typeof window === "undefined" || window.matchMedia("(pointer: coarse)").matches) return;
+
+    const handleMouseMove = (e) => {
+      setMousePos({
+        x: e.clientX / window.innerWidth,
+        y: e.clientY / window.innerHeight,
+      });
+    };
+    window.addEventListener("mousemove", handleMouseMove);
+    return () => window.removeEventListener("mousemove", handleMouseMove);
+  }, []);
+
+  // Main canvas animation
+  useEffect(() => {
+    if (!canvasEnabled || !isVisible) return;
 
     const canvas = ref.current;
+    if (!canvas) return;
     const ctx = canvas.getContext("2d");
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    let w;
-    let h;
+    let w, h;
     let stars = [];
+    let shootingStars = [];
+    let planets = [];
+    let moons = [];
+    let time = 0;
+
+    // Planet definitions - 5 distinct planets
+    const PLANET_DEFINITIONS = [
+      {
+        // 1. Cyan-Blue Ice World
+        type: "ice",
+        baseColor: "#00f0ff",
+        secondaryColor: "#00b8d4",
+        glowColor: "rgba(0, 240, 255, 0.4)",
+        radius: 80,
+        orbitRadius: 400,
+        orbitSpeed: 0.00015,
+        orbitEccentricity: 0.1,
+        orbitAngle: 0,
+        rotationSpeed: 0.0003,
+        hasRings: false,
+        rings: null,
+        moons: [
+          { radius: 12, distance: 110, speed: 0.002, color: "#a0d0ff" },
+          { radius: 8, distance: 140, speed: 0.0015, color: "#80c0ff" },
+        ],
+      },
+      {
+        // 2. Purple Gas Giant
+        type: "gas",
+        baseColor: "#a855f7",
+        secondaryColor: "#7c3aed",
+        glowColor: "rgba(168, 85, 247, 0.35)",
+        radius: 100,
+        orbitRadius: 550,
+        orbitSpeed: 0.00008,
+        orbitEccentricity: 0.15,
+        orbitAngle: 2.5,
+        rotationSpeed: 0.0005,
+        hasRings: false,
+        rings: null,
+        moons: [
+          { radius: 15, distance: 140, speed: 0.0018, color: "#d8b4fe" },
+          { radius: 10, distance: 170, speed: 0.0012, color: "#c4b5fd" },
+          { radius: 7, distance: 200, speed: 0.0009, color: "#ddd6fe" },
+        ],
+      },
+      {
+        // 3. Dark Blue Gas Giant
+        type: "gas-dark",
+        baseColor: "#1e3a5f",
+        secondaryColor: "#0f172a",
+        glowColor: "rgba(30, 58, 95, 0.3)",
+        radius: 90,
+        orbitRadius: 700,
+        orbitSpeed: 0.00005,
+        orbitEccentricity: 0.08,
+        orbitAngle: 4.2,
+        rotationSpeed: 0.0004,
+        hasRings: false,
+        rings: null,
+        moons: [
+          { radius: 14, distance: 125, speed: 0.0022, color: "#3b82f6" },
+          { radius: 9, distance: 160, speed: 0.0016, color: "#60a5fa" },
+        ],
+      },
+      {
+        // 4. Saturn-like with Rings
+        type: "saturn",
+        baseColor: "#facc15",
+        secondaryColor: "#f59e0b",
+        glowColor: "rgba(250, 204, 21, 0.3)",
+        radius: 85,
+        orbitRadius: 500,
+        orbitSpeed: 0.0001,
+        orbitEccentricity: 0.12,
+        orbitAngle: 1.2,
+        rotationSpeed: 0.0006,
+        hasRings: true,
+        rings: {
+          innerRadius: 105,
+          outerRadius: 155,
+          color: "rgba(250, 204, 21, 0.25)",
+          ringColor1: "rgba(250, 204, 21, 0.35)",
+          ringColor2: "rgba(245, 158, 11, 0.25)",
+          rotationSpeed: 0.0002,
+        },
+        moons: [
+          { radius: 16, distance: 180, speed: 0.0015, color: "#fde047" },
+          { radius: 11, distance: 220, speed: 0.0011, color: "#fef08a" },
+          { radius: 8, distance: 260, speed: 0.0008, color: "#fef9c3" },
+        ],
+      },
+      {
+        // 5. Small Rocky Moon/Planet
+        type: "rocky",
+        baseColor: "#64748b",
+        secondaryColor: "#475569",
+        glowColor: "rgba(100, 116, 139, 0.2)",
+        radius: 45,
+        orbitRadius: 300,
+        orbitSpeed: 0.00025,
+        orbitEccentricity: 0.2,
+        orbitAngle: 5.5,
+        rotationSpeed: 0.0002,
+        hasRings: false,
+        rings: null,
+        moons: [],
+      },
+    ];
+
+    const initPlanets = () => {
+      planets = PLANET_DEFINITIONS.map((def, i) => ({
+        ...def,
+        rotation: Math.random() * Math.PI * 2,
+        moons: def.moons.map((moon) => ({
+          ...moon,
+          angle: Math.random() * Math.PI * 2,
+        })),
+        ringRotation: 0,
+      }));
+    };
+
+    // Star types with different characteristics
+    const STAR_TYPES = [
+      { // Tiny - most numerous, subtle twinkle
+        countFactor: 0.5,
+        sizeRange: [0.3, 0.7],
+        speedRange: [0.015, 0.035],
+        twinkleSpeed: [0.02, 0.05],
+        twinkleAmp: 0.4,
+        baseAlpha: 0.15,
+        color: "#a5d6ff",
+        parallaxDepth: 0.15,
+      },
+      { // Small - standard stars
+        countFactor: 0.3,
+        sizeRange: [0.6, 1.2],
+        speedRange: [0.01, 0.025],
+        twinkleSpeed: [0.015, 0.04],
+        twinkleAmp: 0.5,
+        baseAlpha: 0.25,
+        color: "#cfe9ff",
+        parallaxDepth: 0.25,
+      },
+      { // Medium - brighter, slower
+        countFactor: 0.15,
+        sizeRange: [1.0, 1.8],
+        speedRange: [0.005, 0.015],
+        twinkleSpeed: [0.01, 0.03],
+        twinkleAmp: 0.6,
+        baseAlpha: 0.35,
+        color: "#e8f4ff",
+        parallaxDepth: 0.4,
+      },
+      { // Bright - rare, prominent twinkle
+        countFactor: 0.05,
+        sizeRange: [1.5, 2.5],
+        speedRange: [0.002, 0.01],
+        twinkleSpeed: [0.008, 0.02],
+        twinkleAmp: 0.7,
+        baseAlpha: 0.5,
+        color: "#ffffff",
+        parallaxDepth: 0.6,
+      },
+    ];
 
     const seed = () => {
-      // Use device-appropriate star count
-      const count = Math.min(starfieldCount, Math.floor((w * h) / 9000));
-      stars = Array.from({ length: count }, () => ({
-        x: Math.random() * w,
-        y: Math.random() * h,
-        r: Math.random() * 1.3 + 0.2,
-        tw: Math.random() * Math.PI * 2,
-        sp: 0.02 + Math.random() * 0.08,
-        drift: 0.02 + Math.random() * 0.06,
-      }));
+      stars = [];
+      const totalCount = Math.min(starfieldCount, Math.floor((w * h) / 5000));
+
+      STAR_TYPES.forEach((type) => {
+        const count = Math.floor(totalCount * type.countFactor);
+        for (let i = 0; i < count; i++) {
+          stars.push({
+            x: Math.random() * w,
+            y: Math.random() * h,
+            r: type.sizeRange[0] + Math.random() * (type.sizeRange[1] - type.sizeRange[0]),
+            drift: type.speedRange[0] + Math.random() * (type.speedRange[1] - type.speedRange[0]),
+            tw: Math.random() * Math.PI * 2,
+            twSpeed: type.twinkleSpeed[0] + Math.random() * (type.twinkleSpeed[1] - type.twinkleSpeed[0]),
+            twAmp: type.twinkleAmp,
+            baseAlpha: type.baseAlpha,
+            color: type.color,
+            parallaxDepth: type.parallaxDepth,
+          });
+        }
+      });
+
+      // Shooting stars pool
+      shootingStars = [];
+    };
+
+    const spawnShootingStar = () => {
+      if (prefersReducedMotion) return;
+
+      // Infrequent: ~1 every 8-15 seconds
+      if (Math.random() > 0.0008) return;
+
+      const fromTop = Math.random() > 0.5;
+      const startX = fromTop ? Math.random() * w * 0.8 + w * 0.1 : -50;
+      const startY = fromTop ? -50 : Math.random() * h * 0.8 + h * 0.1;
+      const angle = fromTop ? Math.PI / 4 + Math.random() * Math.PI / 4 : -Math.PI / 4 - Math.random() * Math.PI / 4;
+      const speed = 8 + Math.random() * 6;
+      const length = 80 + Math.random() * 120;
+      const color = Math.random() > 0.5 ? "#00f0ff" : "#ffffff";
+
+      shootingStars.push({
+        x: startX,
+        y: startY,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        length,
+        life: 1,
+        color,
+        trail: [],
+      });
     };
 
     const resize = () => {
@@ -40,25 +281,241 @@ export default function Starfield() {
       canvas.style.height = `${h}px`;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       seed();
+      initPlanets();
     };
     resize();
     window.addEventListener("resize", resize);
 
     let raf;
-    const draw = () => {
+    const draw = (timestamp) => {
+      const dt = timestamp - (draw.lastTime || timestamp);
+      draw.lastTime = timestamp;
+      time += dt * 0.001;
+
       ctx.clearRect(0, 0, w, h);
-      for (let i = 0; i < stars.length; i += 1) {
+
+      // Parallax offset based on mouse position (desktop only) - disabled for reduced motion
+      const parallaxX = prefersReducedMotion ? 0 : (mousePos.x - 0.5) * 60;
+      const parallaxY = prefersReducedMotion ? 0 : (mousePos.y - 0.5) * 40;
+
+      // Draw stars with parallax depth layers
+      for (let i = 0; i < stars.length; i++) {
         const s = stars[i];
-        s.tw += s.sp;
-        s.y += s.drift;
-        if (s.y > h + 2) s.y = -2;
-        const a = 0.25 + 0.55 * (0.5 + 0.5 * Math.sin(s.tw));
-        ctx.globalAlpha = a;
-        ctx.fillStyle = "#cfe9ff";
+
+        if (!prefersReducedMotion) {
+          s.tw += s.twSpeed;
+          s.y += s.drift;
+          if (s.y > h + 2) s.y = -2;
+        }
+
+        // Organic twinkling using multiple sine waves (static for reduced motion)
+        const twinkle = prefersReducedMotion
+          ? 1 // Static brightness
+          : 0.5 + 0.5 * Math.sin(s.tw) * s.twAmp +
+            0.15 * Math.sin(s.tw * 2.3) * s.twAmp +
+            0.08 * Math.sin(s.tw * 3.7) * s.twAmp;
+        const alpha = s.baseAlpha * twinkle;
+
+        // Apply parallax based on depth (disabled for reduced motion)
+        const px = s.x + parallaxX * s.parallaxDepth;
+        const py = s.y + parallaxY * s.parallaxDepth;
+
+        // Wrap parallax
+        const drawX = ((px % w) + w) % w;
+        const drawY = ((py % h) + h) % h;
+
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = s.color;
         ctx.beginPath();
-        ctx.arc(s.x, s.y, s.r, 0, 7);
+        ctx.arc(drawX, drawY, s.r, 0, Math.PI * 2);
         ctx.fill();
       }
+
+      // Draw shooting stars (disabled for reduced motion)
+      if (!prefersReducedMotion) {
+        spawnShootingStar();
+
+        for (let i = shootingStars.length - 1; i >= 0; i--) {
+          const ss = shootingStars[i];
+          ss.life -= dt * 0.0015;
+
+          if (ss.life <= 0) {
+            shootingStars.splice(i, 1);
+            continue;
+          }
+
+          // Update trail
+          ss.trail.unshift({ x: ss.x, y: ss.y, life: 1 });
+          if (ss.trail.length > 30) ss.trail.pop();
+
+          ss.x += ss.vx;
+          ss.y += ss.vy;
+
+          // Draw trail
+          ctx.lineCap = "round";
+          for (let j = 0; j < ss.trail.length; j++) {
+            const t = ss.trail[j];
+            t.life -= dt * 0.003;
+            const trailAlpha = t.life * (1 - j / ss.trail.length) * 0.8;
+            const trailWidth = (1 - j / ss.trail.length) * 3;
+
+            ctx.globalAlpha = trailAlpha;
+            ctx.strokeStyle = ss.color;
+            ctx.lineWidth = trailWidth;
+            ctx.beginPath();
+            ctx.moveTo(t.x, t.y);
+            const nextIdx = Math.min(j + 1, ss.trail.length - 1);
+            ctx.lineTo(ss.trail[nextIdx].x, ss.trail[nextIdx].y);
+            ctx.stroke();
+          }
+
+          // Draw head
+          ctx.globalAlpha = ss.life;
+          ctx.fillStyle = ss.color;
+          ctx.beginPath();
+          ctx.arc(ss.x, ss.y, 2.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      // Draw planets (back to front for depth)
+      const sortedPlanets = [...planets].sort((a, b) => b.orbitRadius - a.orbitRadius);
+
+      for (const planet of sortedPlanets) {
+        // Update orbit position (elliptical)
+        planet.orbitAngle += planet.orbitSpeed * dt;
+        const orbitX = Math.cos(planet.orbitAngle) * planet.orbitRadius * (1 + planet.orbitEccentricity * Math.cos(planet.orbitAngle * 2));
+        const orbitY = Math.sin(planet.orbitAngle) * planet.orbitRadius * (1 - planet.orbitEccentricity * 0.5);
+
+        const centerX = w / 2 + orbitX + parallaxX * 0.3;
+        const centerY = h / 2 + orbitY + parallaxY * 0.3;
+
+        // Update rotation
+        if (!prefersReducedMotion) {
+          planet.rotation += planet.rotationSpeed * dt;
+        }
+
+        // Draw moons first (behind planet)
+        for (const moon of planet.moons) {
+          if (!prefersReducedMotion) {
+            moon.angle += moon.speed * dt;
+          }
+          const mx = centerX + Math.cos(moon.angle) * moon.distance;
+          const my = centerY + Math.sin(moon.angle) * moon.distance;
+
+          // Moon glow
+          const moonGlow = ctx.createRadialGradient(mx, my, 0, mx, my, moon.radius * 2);
+          moonGlow.addColorStop(0, moon.color + "40");
+          moonGlow.addColorStop(1, moon.color + "00");
+          ctx.fillStyle = moonGlow;
+          ctx.beginPath();
+          ctx.arc(mx, my, moon.radius * 2, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Moon body
+          ctx.fillStyle = moon.color;
+          ctx.beginPath();
+          ctx.arc(mx, my, moon.radius, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Draw rings (Saturn)
+        if (planet.hasRings && planet.rings) {
+          if (!prefersReducedMotion) {
+            planet.ringRotation += planet.rings.rotationSpeed * dt;
+          }
+
+          ctx.save();
+          ctx.translate(centerX, centerY);
+          ctx.rotate(planet.ringRotation);
+          ctx.scale(1, 0.35); // Elliptical rings
+
+          // Outer ring
+          const ringGrad1 = ctx.createRadialGradient(0, 0, planet.rings.innerRadius, 0, 0, planet.rings.outerRadius);
+          ringGrad1.addColorStop(0, planet.rings.ringColor1);
+          ringGrad1.addColorStop(0.5, planet.rings.color);
+          ringGrad1.addColorStop(1, planet.rings.ringColor2);
+          ctx.fillStyle = ringGrad1;
+          ctx.beginPath();
+          ctx.arc(0, 0, planet.rings.outerRadius, 0, Math.PI * 2);
+          ctx.arc(0, 0, planet.rings.innerRadius, Math.PI * 2, 0, true);
+          ctx.fill();
+
+          ctx.restore();
+        }
+
+        // Planet glow
+        const glowGrad = ctx.createRadialGradient(centerX, centerY, 0, centerX, centerY, planet.radius * 1.8);
+        glowGrad.addColorStop(0, planet.glowColor);
+        glowGrad.addColorStop(1, planet.glowColor.replace("0.3", "0").replace("0.35", "0").replace("0.2", "0"));
+        ctx.fillStyle = glowGrad;
+        ctx.beginPath();
+        ctx.arc(centerX, centerY, planet.radius * 1.8, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Planet body with gradient
+        const planetGrad = ctx.createRadialGradient(
+          centerX - planet.radius * 0.3, centerY - planet.radius * 0.3, 0,
+          centerX, centerY, planet.radius
+        );
+        planetGrad.addColorStop(0, planet.baseColor);
+        planetGrad.addColorStop(0.5, planet.secondaryColor);
+        planetGrad.addColorStop(1, planet.secondaryColor);
+        ctx.fillStyle = planetGrad;
+        ctx.beginPath();
+        ctx.arc(centerX, centerY, planet.radius, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Add surface detail (bands for gas giants, ice patterns for ice world)
+        if (planet.type === "gas" || planet.type === "gas-dark") {
+          // Atmospheric bands
+          for (let b = 0; b < 4; b++) {
+            const bandY = centerY - planet.radius * 0.6 + b * planet.radius * 0.4;
+            const bandHeight = planet.radius * 0.15;
+            const bandAlpha = 0.08 + b * 0.03;
+
+            ctx.save();
+            ctx.beginPath();
+            ctx.arc(centerX, centerY, planet.radius, 0, Math.PI * 2);
+            ctx.clip();
+            ctx.fillStyle = planet.type === "gas" ? `rgba(255,255,255,${bandAlpha})` : `rgba(255,255,255,${bandAlpha * 0.5})`;
+            ctx.fillRect(centerX - planet.radius, bandY, planet.radius * 2, bandHeight);
+            ctx.restore();
+          }
+        } else if (planet.type === "ice") {
+          // Ice cracks/crater highlights
+          for (let c = 0; c < 3; c++) {
+            const angle = planet.rotation + c * 2.1;
+            const cx = centerX + Math.cos(angle) * planet.radius * 0.3;
+            const cy = centerY + Math.sin(angle) * planet.radius * 0.3;
+            ctx.fillStyle = "rgba(255,255,255,0.15)";
+            ctx.beginPath();
+            ctx.arc(cx, cy, planet.radius * 0.12, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        } else if (planet.type === "saturn") {
+          // Saturn band
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(centerX, centerY, planet.radius, 0, Math.PI * 2);
+          ctx.clip();
+          ctx.fillStyle = "rgba(255,255,255,0.08)";
+          ctx.fillRect(centerX - planet.radius, centerY - planet.radius * 0.2, planet.radius * 2, planet.radius * 0.4);
+          ctx.restore();
+        } else if (planet.type === "rocky") {
+          // Craters
+          for (let c = 0; c < 5; c++) {
+            const angle = c * 1.2 + planet.rotation * 0.5;
+            const cx = centerX + Math.cos(angle) * planet.radius * (0.2 + c * 0.1);
+            const cy = centerY + Math.sin(angle) * planet.radius * (0.2 + c * 0.1);
+            ctx.fillStyle = "rgba(0,0,0,0.3)";
+            ctx.beginPath();
+            ctx.arc(cx, cy, planet.radius * 0.08, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+      }
+
       ctx.globalAlpha = 1;
       raf = requestAnimationFrame(draw);
     };
@@ -68,16 +525,55 @@ export default function Starfield() {
       cancelAnimationFrame(raf);
       window.removeEventListener("resize", resize);
     };
-  }, [enabled, starfieldCount]);
+  }, [canvasEnabled, isVisible, prefersReducedMotion, starfieldCount, mousePos]);
 
-  if (!enabled) return null;
+  if (!canvasEnabled) return null;
 
   return (
-    <div className="fixed inset-0 z-0 pointer-events-none" aria-hidden="true">
+    <div className="fixed inset-0 z-0 pointer-events-none" aria-hidden="true" data-testid="starfield">
       <canvas ref={ref} className="absolute inset-0" />
-      <div className="absolute -top-32 -left-32 w-[34rem] h-[34rem] rounded-full bg-cyan-500/10 blur-[140px]" />
-      <div className="absolute top-1/3 -right-40 w-[38rem] h-[38rem] rounded-full bg-purple-600/10 blur-[160px]" />
-      <div className="absolute bottom-0 left-1/4 w-[30rem] h-[30rem] rounded-full bg-blue-600/10 blur-[150px]" />
+
+      {/* Layered atmospheric gradients for depth */}
+      <div className="absolute inset-0 pointer-events-none" style={{ willChange: "transform" }}>
+        {/* Deep space gradient */}
+        <div className="absolute inset-0 bg-gradient-to-br from-[#030509] via-[#05080D] to-[#080C14]" />
+
+        {/* Cyan atmospheric glow - top left */}
+        <div
+          className="absolute -top-40 -left-40 w-[40rem] h-[40rem] rounded-full blur-[200px] pointer-events-none"
+          style={{
+            background: "radial-gradient(ellipse at center, rgba(0,240,255,0.08) 0%, transparent 70%)",
+            willChange: "transform",
+          }}
+        />
+
+        {/* Purple atmospheric glow - top right */}
+        <div
+          className="absolute -top-40 -right-40 w-[40rem] h-[40rem] rounded-full blur-[200px] pointer-events-none"
+          style={{
+            background: "radial-gradient(ellipse at center, rgba(168,85,247,0.06) 0%, transparent 70%)",
+            willChange: "transform",
+          }}
+        />
+
+        {/* Blue atmospheric glow - bottom */}
+        <div
+          className="absolute bottom-0 left-1/2 -translate-x-1/2 w-[50rem] h-[30rem] rounded-full blur-[200px] pointer-events-none"
+          style={{
+            background: "radial-gradient(ellipse at center, rgba(30,58,95,0.1) 0%, transparent 70%)",
+            willChange: "transform",
+          }}
+        />
+
+        {/* Subtle center glow */}
+        <div
+          className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[60rem] h-[60rem] rounded-full blur-[300px] pointer-events-none"
+          style={{
+            background: "radial-gradient(ellipse at center, rgba(0,240,255,0.02) 0%, transparent 60%)",
+            willChange: "transform",
+          }}
+        />
+      </div>
     </div>
   );
 }

@@ -77,16 +77,16 @@ export function useDeviceCapabilities() {
   const performanceSettings = useMemo(() => {
     if (capabilities.prefersReducedMotion) {
       return {
-        // Minimal animations
-        enableParticles: false,
+        // Reduced motion - static content still renders, just no animations
+        enableParticles: true,
         enableGalaxyCursor: false,
-        enableStarfield: false,
-        enableParticleSystem: false,
+        enableStarfield: true,
+        enableParticleSystem: true,
         enableLenis: false,
         enableScrollAnimations: false,
-        particleCount: 0,
+        particleCount: 20,
         galaxyStarCount: 0,
-        starfieldCount: 0,
+        starfieldCount: 150, // Static stars and planets still render
       };
     }
 
