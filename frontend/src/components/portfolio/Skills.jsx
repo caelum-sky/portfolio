@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useRef, useMemo } from "react";
 import { motion } from "framer-motion";
 import { Wand2, Layers, Smartphone, Brain, ShieldCheck, GitBranch, BarChart2, Code2, Database, Zap, Globe, Terminal } from "lucide-react";
 import { Reveal, SectionHead } from "./Section";
@@ -26,8 +26,10 @@ const DISCIPLINE_THEMES = [
 export default function LanguagesAndTools() {
   const reducedMotion = useReducedMotion();
   const sectionRef = useRef(null);
+  // Memoized threshold array to prevent IntersectionObserver recreation on every render
+  const scrollThreshold = useMemo(() => Array.from({ length: 21 }, (_, i) => i / 20), []);
   const { ref: gridRef, isVisible, progress } = useScrollTrigger({
-    threshold: Array.from({ length: 21 }, (_, i) => i / 20),
+    threshold: scrollThreshold,
     triggerOnce: true,
   });
 
