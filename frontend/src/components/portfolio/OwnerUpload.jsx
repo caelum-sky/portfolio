@@ -7,10 +7,11 @@
  * NOTE: This component is intentionally not wired into the main App router — it
  * should only be opened by the owner (e.g. via a secret keyboard shortcut).
  */
-import { useState, useRef } from "react";
+import { useState, useRef, useCallback, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { toast } from "sonner";
 import { X, Upload, Image as ImageIcon, FileText, KeyRound, Loader2 } from "lucide-react";
+import { useReducedMotion } from "./ScrollTrigger";
 
 // Vite env var — NOT CRA's process.env.REACT_APP_*
 const API = (import.meta.env.VITE_BACKEND_URL || "") + "/api";
@@ -21,13 +22,48 @@ const FILE_API = (import.meta.env.VITE_BACKEND_URL || "") + "/api/files";
 
 const EASE = [0.22, 1, 0.36, 1];
 
+// Memoized transition configs for consistent performance
+const REDUCED_TRANSITION = { duration: 0.01 };
+const MODAL_OVERLAY_TRANSITION = { duration: 0.2 };
+const MODAL_CONTENT_TRANSITION = { duration: 0.35, ease: EASE };
+const CLOSE_BUTTON_TRANSITION = { duration: 0.2 };
+const BUTTON_TRANSITION = { duration: 0.2 };
+
 export default function OwnerUpload({ open, onClose }) {
+  const reducedMotion = useReducedMotion();
   const [pin, setPin] = useState("");
   const [photo, setPhoto] = useState(null);
   const [resume, setResume] = useState(null);
   const [busy, setBusy] = useState(""); // "photo" | "resume" | ""
   const photoRef = useRef(null);
   const resumeRef = useRef(null);
+
+  // Memoize animation props to prevent re-renders
+  const overlayAnimationProps = useMemo(() => ({
+    initial: { opacity: 0 },
+    animate: { opacity: 1 },
+    exit: { opacity: 0 },
+    transition: reducedMotion ? REDUCED_TRANSITION : MODAL_OVERLAY_TRANSITION,
+  }), [reducedMotion]);
+
+  const contentAnimationProps = useMemo(() => ({
+    initial: { opacity: 0, y: 40, scale: 0.97 },
+    animate: { opacity: 1, y: 0, scale: 1 },
+    exit: { opacity: 0, y: 30, scale: 0.97 },
+    transition: reducedMotion ? REDUCED_TRANSITION : MODAL_CONTENT_TRANSITION,
+  }), [reducedMotion]);
+
+  const closeButtonAnimationProps = useMemo(() => ({
+    whileHover: { scale: 1.1, rotate: 90 },
+    whileTap: { scale: 0.9 },
+    transition: reducedMotion ? REDUCED_TRANSITION : CLOSE_BUTTON_TRANSITION,
+  }), [reducedMotion]);
+
+  const uploadButtonAnimationProps = useMemo(() => ({
+    whileHover: { scale: 1.02 },
+    whileTap: { scale: 0.98 },
+    transition: reducedMotion ? REDUCED_TRANSITION : BUTTON_TRANSITION,
+  }), [reducedMotion]);
 
   const reset = () => {
     setPin("");
@@ -105,36 +141,35 @@ export default function OwnerUpload({ open, onClose }) {
       {open && (
         <motion.div
           data-testid="owner-upload-modal"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
+          {...overlayAnimationProps}
           className="fixed inset-0 z-[95] flex items-end sm:items-center justify-center bg-[#030509]/85 backdrop-blur-md px-0 sm:px-4"
           onClick={handleClose}
+          style={{ willChange: "opacity" }}
         >
           <motion.div
-            initial={{ opacity: 0, y: 40, scale: 0.97 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 30, scale: 0.97 }}
-            transition={{ duration: 0.35, ease: EASE }}
+            {...contentAnimationProps}
             onClick={(e) => e.stopPropagation()}
             className="w-full sm:max-w-md glass border border-cyan-500/25 rounded-t-3xl sm:rounded-2xl overflow-hidden shadow-[0_0_60px_rgba(0,114,255,0.2)]"
             role="dialog"
             aria-modal="true"
             aria-label="Owner upload"
+            style={{ willChange: "transform, opacity" }}
           >
             {/* Header */}
             <div className="flex items-center justify-between px-5 py-3.5 border-b border-white/5 bg-white/[0.03]">
               <span className="font-mono2 text-xs tracking-widest uppercase text-cyan-300">
                 Owner Studio — Asset Upload
               </span>
-              <button
+              <motion.button
                 data-testid="owner-close-button"
                 onClick={handleClose}
                 aria-label="Close"
+                {...closeButtonAnimationProps}
                 className="w-7 h-7 flex items-center justify-center rounded-full border border-white/10 text-slate-500 hover:text-cyan-300 hover:border-cyan-400/40 transition-all touch-target"
+                style={{ willChange: "transform" }}
               >
                 <X className="w-3.5 h-3.5" />
-              </button>
+              </motion.button>
             </div>
 
             <div className="p-5 sm:p-6 space-y-5">
@@ -173,11 +208,13 @@ export default function OwnerUpload({ open, onClose }) {
                   onChange={(e) => setPhoto(e.target.files?.[0] || null)}
                   className="block w-full text-xs text-slate-500 file:mr-3 file:rounded-full file:border-0 file:bg-cyan-400/10 file:px-4 file:py-2 file:font-mono2 file:text-xs file:text-cyan-200 hover:file:bg-cyan-400/20 file:cursor-pointer"
                 />
-                <button
+                <motion.button
                   data-testid="owner-upload-photo-button"
                   onClick={() => upload("photo", photo)}
                   disabled={busy !== ""}
+                  {...uploadButtonAnimationProps}
                   className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-cyan-400 to-blue-600 px-5 py-2 font-mono2 text-xs font-bold text-[#030509] disabled:opacity-50 active:scale-95 transition-transform touch-target"
+                  style={{ willChange: "transform" }}
                 >
                   {busy === "photo" ? (
                     <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -185,7 +222,7 @@ export default function OwnerUpload({ open, onClose }) {
                     <Upload className="w-3.5 h-3.5" />
                   )}
                   {busy === "photo" ? "Uploading…" : "Upload Photo"}
-                </button>
+                </motion.button>
               </div>
 
               {/* Resume upload */}
@@ -203,11 +240,13 @@ export default function OwnerUpload({ open, onClose }) {
                   onChange={(e) => setResume(e.target.files?.[0] || null)}
                   className="block w-full text-xs text-slate-500 file:mr-3 file:rounded-full file:border-0 file:bg-yellow-400/10 file:px-4 file:py-2 file:font-mono2 file:text-xs file:text-yellow-200 hover:file:bg-yellow-400/20 file:cursor-pointer"
                 />
-                <button
+                <motion.button
                   data-testid="owner-upload-resume-button"
                   onClick={() => upload("resume", resume)}
                   disabled={busy !== ""}
+                  {...uploadButtonAnimationProps}
                   className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-yellow-400 to-amber-500 px-5 py-2 font-mono2 text-xs font-bold text-[#030509] disabled:opacity-50 active:scale-95 transition-transform"
+                  style={{ willChange: "transform" }}
                 >
                   {busy === "resume" ? (
                     <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -215,7 +254,7 @@ export default function OwnerUpload({ open, onClose }) {
                     <Upload className="w-3.5 h-3.5" />
                   )}
                   {busy === "resume" ? "Uploading…" : "Upload Resume"}
-                </button>
+                </motion.button>
               </div>
             </div>
           </motion.div>
