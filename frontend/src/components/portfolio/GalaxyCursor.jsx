@@ -1,198 +1,212 @@
 import { useEffect, useRef, useState } from "react";
 import { useDeviceCapabilities } from "@/lib/deviceCapabilities";
 
-/**
- * A lightweight, desktop-only comet cursor. It follows the pointer with a
- * cyan tail and fading sparks, while never intercepting any page interaction.
- *
- * ENHANCEMENTS:
- * - Uses desynchronized canvas context for lower latency
- * - Passive event listeners for better scroll performance
- * - Reduced GC pressure with object reuse
- * - Optimized tail/spark cleanup with index tracking
- * - Better prefers-reduced-motion handling
- * - Proper cleanup on unmount
- */
 export default function GalaxyCursor() {
   const ref = useRef(null);
-  const [ready, setReady] = useState(false);
-  const { isLowSpec, isTouch, prefersReducedMotion } = useDeviceCapabilities();
-  const enabled = ready && !isTouch && !prefersReducedMotion;
+  const [isReady, setIsReady] = useState(false);
+  const { isLowSpec, prefersReducedMotion, isTouch, galaxyStarCount } = useDeviceCapabilities();
 
-  useEffect(() => setReady(true), []);
+  // SSR safety + device capability detection
+  useEffect(() => {
+    setIsReady(true);
+  }, []);
+
+  // Full galaxy cursor enabled for high-spec non-touch devices without reduced motion
+  const fullEnabled = isReady && !prefersReducedMotion && !isLowSpec && !isTouch && galaxyStarCount > 0;
+  // Low-spec trail enabled for devices that support some animation but not the full galaxy
+  const trailEnabled = isReady && !prefersReducedMotion && (isLowSpec || isTouch) && galaxyStarCount > 0;
 
   useEffect(() => {
-    if (!enabled || !ref.current) return undefined;
+    if ((!fullEnabled && !trailEnabled) || !ref.current) return undefined;
 
     const canvas = ref.current;
-    const ctx = canvas.getContext("2d", { alpha: true, desynchronized: true });
+    const ctx = canvas.getContext("2d", { alpha: true });
     if (!ctx) return undefined;
 
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const tailLimit = isLowSpec ? 14 : 30;
-    const sparkLimit = isLowSpec ? 18 : 42;
-    let width = window.innerWidth;
-    let height = window.innerHeight;
-    let visible = !document.hidden;
-    let rafId;
-    let lastTime = performance.now();
+    // Adaptive quality based on device capabilities
+    const MAX_STARS = fullEnabled ? galaxyStarCount : Math.min(galaxyStarCount, 50);
+    const ARM_COUNT = fullEnabled ? Math.floor(galaxyStarCount / 3) : 0;
+    const STAR_SPAWN = fullEnabled ? Math.max(1, Math.floor(galaxyStarCount / 110)) : Math.max(1, Math.floor(MAX_STARS / 50));
+    const HOVER_SPAWN = fullEnabled ? Math.max(2, Math.floor(galaxyStarCount / 55)) : 0;
 
-    const target = { x: width / 2, y: height / 2 };
-    const comet = { ...target };
-    const lastPoint = { ...target };
-    const tail = [];
-    const sparks = [];
+    const dpr = Math.min(window.devicePixelRatio || 1, 3);
+    let w = window.innerWidth;
+    let h = window.innerHeight;
 
     const resize = () => {
-      width = window.innerWidth;
-      height = window.innerHeight;
-      canvas.width = width * dpr;
-      canvas.height = height * dpr;
-      canvas.style.width = `${width}px`;
-      canvas.style.height = `${height}px`;
+      w = window.innerWidth;
+      h = window.innerHeight;
+      canvas.width = w * dpr;
+      canvas.height = h * dpr;
+      canvas.style.width = `${w}px`;
+      canvas.style.height = `${h}px`;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     };
+    resize();
+    window.addEventListener("resize", resize, { passive: true });
 
-    const emitSparks = (dx, dy, distance) => {
-      if (distance < 3) return;
-      const magnitude = Math.max(distance, 1);
-      const count = isLowSpec ? 1 : 2;
+    const mouse = { x: w / 2, y: h / 2 };
+    const pos = { x: w / 2, y: h / 2 };
+    let hover = false;
+    const stars = [];
+    const arms = [];
 
+    for (let i = 0; i < ARM_COUNT; i += 1) {
+      arms.push({
+        t: Math.random(),
+        arm: i % 2,
+        off: (Math.random() - 0.5) * 0.5,
+        size: Math.random() * 1.6 + 0.4,
+        hue: Math.random() < 0.7 ? 187 : 280,
+        speed: 0.15 + Math.random() * 0.2,
+      });
+    }
+
+    const spawnStars = (clientX, clientY, count) => {
       for (let i = 0; i < count; i += 1) {
-        sparks.push({
-          x: comet.x,
-          y: comet.y,
-          vx: -(dx / magnitude) * (1.4 + Math.random() * 1.8) + (Math.random() - 0.5) * 0.9,
-          vy: -(dy / magnitude) * (1.4 + Math.random() * 1.8) + (Math.random() - 0.5) * 0.9,
-          size: 0.7 + Math.random() * 1.2,
-          life: 0.6 + Math.random() * 0.4,
+        stars.push({
+          x: clientX + (Math.random() - 0.5) * 10,
+          y: clientY + (Math.random() - 0.5) * 10,
+          vx: (Math.random() - 0.5) * 1.2,
+          vy: (Math.random() - 0.5) * 1.2 - 0.2,
+          life: 1,
+          decay: 0.012 + Math.random() * 0.02,
+          size: Math.random() * 1.8 + 0.4,
+          hue: [187, 265, 45, 210][Math.floor(Math.random() * 4)],
+          tw: Math.random() * Math.PI * 2,
         });
       }
+      if (stars.length > MAX_STARS) stars.splice(0, stars.length - MAX_STARS);
+    };
 
-      // Efficient cleanup - keep only latest sparks
-      if (sparks.length > sparkLimit) {
-        sparks.splice(0, sparks.length - sparkLimit);
+    const onMove = (e) => {
+      let clientX, clientY;
+      if (e.type.startsWith("touch")) {
+        const touch = e.touches[0] || e.changedTouches[0];
+        if (!touch) return;
+        clientX = touch.clientX;
+        clientY = touch.clientY;
+      } else {
+        clientX = e.clientX;
+        clientY = e.clientY;
       }
+
+      mouse.x = clientX;
+      mouse.y = clientY;
+      hover =
+        e.target instanceof Element &&
+        !!e.target.closest("a,button,input,textarea,select,[data-hoverable]");
+      spawnStars(clientX, clientY, hover ? HOVER_SPAWN : STAR_SPAWN);
     };
 
-    const onMouseMove = (event) => {
-      target.x = event.clientX;
-      target.y = event.clientY;
-    };
+    // Listen to both mouse and touch for hybrid devices
+    window.addEventListener("mousemove", onMove, { passive: true });
+    window.addEventListener("touchmove", onMove, { passive: true });
+    window.addEventListener("touchstart", onMove, { passive: true });
 
-    const onVisibilityChange = () => {
-      visible = !document.hidden;
-      lastTime = performance.now();
-    };
+    let rot = 0;
+    let lastTime = performance.now();
+    let raf;
 
-    const draw = (time) => {
-      const dt = Math.min(time - lastTime, 48);
-      lastTime = time;
+    const draw = (currentTime) => {
+      // Frame-rate independent delta (capped at 100ms to prevent spiral on tab wake)
+      const delta = Math.min((currentTime - lastTime) / 1000, 0.1);
+      lastTime = currentTime;
 
-      if (visible) {
-        ctx.clearRect(0, 0, width, height);
+      ctx.clearRect(0, 0, w, h);
 
-        const follow = Math.min(isLowSpec ? 0.34 : 0.46, 0.16 + dt * 0.012);
-        const dx = target.x - comet.x;
-        const dy = target.y - comet.y;
-        comet.x += dx * follow;
-        comet.y += dy * follow;
+      // Smooth follow with delta-time easing
+      const followSpeed = 1 - Math.pow(0.2, delta * 60);
+      pos.x += (mouse.x - pos.x) * followSpeed;
+      pos.y += (mouse.y - pos.y) * followSpeed;
 
-        const movedX = comet.x - lastPoint.x;
-        const movedY = comet.y - lastPoint.y;
-        const distance = Math.hypot(movedX, movedY);
+      // Delta-time rotation (~0.72 rad/sec ≈ 41°/sec)
+      rot += delta * 0.72;
 
-        if (distance > 0.45) {
-          tail.push({ x: comet.x, y: comet.y, life: 1 });
-          lastPoint.x = comet.x;
-          lastPoint.y = comet.y;
-          emitSparks(movedX, movedY, distance);
+      ctx.globalCompositeOperation = "lighter";
+
+      // Trail stars (always rendered)
+      for (let i = stars.length - 1; i >= 0; i -= 1) {
+        const s = stars[i];
+        s.x += s.vx * delta * 60;
+        s.y += s.vy * delta * 60;
+        s.life -= s.decay * delta * 60;
+        if (s.life <= 0) {
+          stars.splice(i, 1);
+          continue;
         }
+        s.tw += 0.15 * delta * 60;
+        const tw = 0.6 + 0.4 * Math.sin(s.tw);
+        ctx.globalAlpha = s.life * tw;
+        ctx.fillStyle = `hsl(${s.hue} 100% 75%)`;
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.size * s.life + 0.3, 0, Math.PI * 2);
+        ctx.fill();
+      }
 
-        // Efficient tail cleanup - single pass with write index
-        let writeIdx = 0;
-        for (let i = 0; i < tail.length; i++) {
-          tail[i].life -= dt * 0.0027;
-          if (tail[i].life > 0) {
-            if (writeIdx !== i) tail[writeIdx] = tail[i];
-            writeIdx++;
-          }
-        }
-        tail.length = Math.min(writeIdx, tailLimit);
+      // Core glow and spiral arms (only in full mode)
+      if (fullEnabled) {
+        // Core glow
+        const R = hover ? 36 : 27;
+        const g = ctx.createRadialGradient(pos.x, pos.y, 0, pos.x, pos.y, R);
+        g.addColorStop(0, "rgba(255,255,255,0.9)");
+        g.addColorStop(0.15, "rgba(0,240,255,0.55)");
+        g.addColorStop(0.45, "rgba(168,85,247,0.28)");
+        g.addColorStop(1, "rgba(0,0,0,0)");
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(pos.x, pos.y, R, 0, Math.PI * 2);
+        ctx.fill();
 
-        ctx.globalCompositeOperation = "lighter";
-        for (let i = 1; i < tail.length; i += 1) {
-          const previous = tail[i - 1];
-          const point = tail[i];
-          const progress = i / tail.length;
-          const alpha = point.life * progress * progress * 0.78;
-          ctx.strokeStyle = `rgba(0, ${190 + Math.round(progress * 50)}, 255, ${alpha})`;
-          ctx.lineWidth = 0.8 + progress * (isLowSpec ? 3.2 : 5.2);
-          ctx.lineCap = "round";
+        // Spiral arms
+        for (let i = 0; i < arms.length; i += 1) {
+          const p = arms[i];
+          const a = rot * p.speed * 6 + p.arm * Math.PI + p.t * 4.2 + p.off;
+          const r = 2 + p.t * (hover ? 25 : 18);
+          const x = pos.x + Math.cos(a) * r * 1.25;
+          const y = pos.y + Math.sin(a) * r * 0.55;
+          ctx.globalAlpha = (1 - p.t) * 0.8 + 0.15;
+          ctx.fillStyle = `hsl(${p.hue} 100% ${70 + p.t * 20}%)`;
           ctx.beginPath();
-          ctx.moveTo(previous.x, previous.y);
-          ctx.lineTo(point.x, point.y);
-          ctx.stroke();
-        }
-
-        // Efficient spark cleanup
-        let sparkWriteIdx = 0;
-        for (let i = 0; i < sparks.length; i++) {
-          const spark = sparks[i];
-          spark.x += spark.vx * (dt / 16.7);
-          spark.y += spark.vy * (dt / 16.7);
-          spark.life -= dt * 0.0032;
-          if (spark.life > 0) {
-            if (sparkWriteIdx !== i) sparks[sparkWriteIdx] = spark;
-            sparkWriteIdx++;
-          }
-        }
-        sparks.length = sparkWriteIdx;
-
-        for (let i = 0; i < sparks.length; i++) {
-          const spark = sparks[i];
-          ctx.fillStyle = `rgba(151, 244, 255, ${spark.life * 0.72})`;
-          ctx.beginPath();
-          ctx.arc(spark.x, spark.y, spark.size * spark.life, 0, Math.PI * 2);
+          ctx.arc(x, y, p.size * (1 - p.t * 0.6), 0, Math.PI * 2);
           ctx.fill();
         }
 
-        const glowRadius = isLowSpec ? 15 : 22;
-        const glow = ctx.createRadialGradient(comet.x, comet.y, 0, comet.x, comet.y, glowRadius);
-        glow.addColorStop(0, "rgba(255,255,255,1)");
-        glow.addColorStop(0.16, "rgba(184,248,255,0.98)");
-        glow.addColorStop(0.42, "rgba(0,224,255,0.55)");
-        glow.addColorStop(1, "rgba(0,132,255,0)");
-        ctx.fillStyle = glow;
-        ctx.beginPath();
-        ctx.arc(comet.x, comet.y, glowRadius, 0, Math.PI * 2);
-        ctx.fill();
-
-        ctx.fillStyle = "#ffffff";
-        ctx.beginPath();
-        ctx.arc(comet.x, comet.y, 2.3, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.globalCompositeOperation = "source-over";
+        if (hover) {
+          ctx.globalAlpha = 0.9;
+          ctx.strokeStyle = "rgba(0,240,255,0.9)";
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.arc(pos.x, pos.y, 32 + Math.sin(rot * 6) * 2, 0, Math.PI * 2);
+          ctx.stroke();
+        }
       }
 
-      rafId = requestAnimationFrame(draw);
+      ctx.globalAlpha = 1;
+      ctx.globalCompositeOperation = "source-over";
+      raf = requestAnimationFrame(draw);
     };
 
-    resize();
-    window.addEventListener("resize", resize, { passive: true });
-    window.addEventListener("mousemove", onMouseMove, { passive: true });
-    document.addEventListener("visibilitychange", onVisibilityChange);
-    rafId = requestAnimationFrame(draw);
+    raf = requestAnimationFrame(draw);
 
     return () => {
-      cancelAnimationFrame(rafId);
+      cancelAnimationFrame(raf);
+      window.removeEventListener("mousemove", onMove);
+      window.removeEventListener("touchmove", onMove);
+      window.removeEventListener("touchstart", onMove);
       window.removeEventListener("resize", resize);
-      window.removeEventListener("mousemove", onMouseMove);
-      document.removeEventListener("visibilitychange", onVisibilityChange);
     };
-  }, [enabled, isLowSpec]);
+  }, [fullEnabled, trailEnabled, galaxyStarCount]);
 
-  if (!enabled) return null;
+  if (!fullEnabled && !trailEnabled) return null;
 
-  return <canvas ref={ref} data-testid="galaxy-cursor" aria-hidden="true" className="fixed inset-0 z-[9999] pointer-events-none" />;
+  return (
+    <canvas
+      ref={ref}
+      data-testid="galaxy-cursor"
+      aria-hidden="true"
+      className="fixed inset-0 z-[9999] pointer-events-none"
+    />
+  );
 }

@@ -1,14 +1,13 @@
-import { useEffect, useState, useMemo, useCallback } from "react";
+import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { FileDown, ExternalLink, FileText, Eye, X, Download, CheckCircle2, MapPin, Briefcase, GraduationCap, Code2, Database, Zap, Globe, CalendarCheck, BadgeCheck } from "lucide-react";
+import { FileDown, ExternalLink, FileText, Eye, X, Download, CheckCircle2, MapPin, Briefcase, GraduationCap, Code2, Database, Zap, Globe } from "lucide-react";
 import { toast } from "sonner";
-import { SectionHead, EASE } from "./Section";
+import { SectionHead } from "./Section";
 import { RESUME_URL } from "../../data/portfolio";
 import { useReducedMotion } from "./ScrollTrigger";
 
 const API = (import.meta.env.VITE_BACKEND_URL || "") + "/api";
 
-// Pre-computed constants
 const HIGHLIGHTS = [
   { icon: GraduationCap, label: "Education", value: "BSIT Graduate, Bukidnon State University — Class of 2026, Dean's Lister" },
   { icon: Briefcase, label: "Projects", value: "4 production systems shipped: SIS, BuildHub, Motorpool, BookMe" },
@@ -70,21 +69,6 @@ const RESUME_SECTIONS = [
   },
 ];
 
-// Memoized transition configurations
-const CARD_ENTRANCE = { duration: 0.5, ease: EASE };
-const CARD_ENTRANCE_REDUCED = { duration: 0.01 };
-const HIGHLIGHT_TRANSITION = { delay: 0.1, duration: 0.4 };
-const ICON_HOVER_TRANSITION = { type: "spring", stiffness: 400, damping: 17 };
-const TAB_TRANSITION = { delay: 0.05, duration: 0.3 };
-const PANEL_TRANSITION = { duration: 0.3, ease: EASE };
-const PANEL_TRANSITION_REDUCED = { duration: 0.01 };
-const CTA_TRANSITION = { delay: 0.3, duration: 0.5, ease: EASE };
-const CTA_TRANSITION_REDUCED = { duration: 0.01 };
-const BADGE_SPRING = { type: "spring", stiffness: 300, damping: 15 };
-const MODAL_SPRING = { type: "spring", stiffness: 300, damping: 25 };
-const SKILL_TAG_TRANSITION = { delay: 0.02, duration: 0.2 };
-const EXPERIENCE_POINT_TRANSITION = { delay: 0.05, duration: 0.3 };
-
 export default function Resume() {
   const reducedMotion = useReducedMotion();
   const [resumeUrl, setResumeUrl] = useState(RESUME_URL);
@@ -105,26 +89,13 @@ export default function Resume() {
     return () => { cancelled = true; };
   }, []);
 
-  const closePreview = useCallback(() => setPreviewOpen(false), []);
-
-  // Memoize entrance transition based on reduced motion
-  const entranceTransition = useMemo(() => reducedMotion ? CARD_ENTRANCE_REDUCED : CARD_ENTRANCE, [reducedMotion]);
-  const panelTransition = useMemo(() => reducedMotion ? PANEL_TRANSITION_REDUCED : PANEL_TRANSITION, [reducedMotion]);
-  const ctaTransition = useMemo(() => reducedMotion ? CTA_TRANSITION_REDUCED : CTA_TRANSITION, [reducedMotion]);
-
-  // Memoize ambient glow animation props
-  const glowAnimationProps = useMemo(() => ({
-    animate: reducedMotion ? {} : { opacity: [0.3, 0.6, 0.3] },
-    transition: { duration: 4, repeat: Infinity, ease: "easeInOut" },
-    style: { willChange: "opacity" }
-  }), [reducedMotion]);
+  const closePreview = () => setPreviewOpen(false);
 
   return (
     <section id="resume" className="relative py-20 sm:py-28 overflow-hidden" data-testid="resume-section">
       {/* Ambient glow */}
       <motion.div
         className="absolute left-0 top-1/3 w-80 h-80 rounded-full bg-cyan-500/5 blur-[120px] pointer-events-none"
-        style={{ willChange: "transform" }}
       />
 
       <div className="max-w-4xl mx-auto px-4 sm:px-5">
@@ -137,11 +108,11 @@ export default function Resume() {
 
         {/* Main Resume Card */}
         <motion.div
-          initial={reducedMotion ? {} : { opacity: 0, y: 30 }}
+          initial={{ opacity: 0, y: 30 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={entranceTransition}
+          transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
           className="glass border border-cyan-500/20 rounded-2xl overflow-hidden relative"
-          style={{ willChange: "transform, opacity" }}
+          style={{ opacity: 1, transform: "translateY(0)" }}
         >
           {/* Terminal title bar */}
           <div className="flex items-center gap-2 px-4 sm:px-5 py-3 border-b border-white/5 bg-white/[0.03]">
@@ -162,10 +133,9 @@ export default function Resume() {
                 href={resumeUrl}
                 download="John_Symaiah_Dagooc_Resume.pdf"
                 onClick={() => toast.success("Resume download started")}
-                whileHover={reducedMotion ? {} : { y: -2, scale: 1.02 }}
-                whileTap={reducedMotion ? {} : { scale: 0.98 }}
+                whileHover={{ y: -2, scale: 1.02 }}
+                whileTap={{ scale: 0.98 }}
                 className="flex-1 inline-flex items-center justify-center gap-2 rounded-full bg-gradient-to-r from-cyan-400 to-blue-600 px-4 sm:px-6 py-2.5 sm:py-3 font-mono2 text-[11px] sm:text-xs font-bold tracking-wide text-[#030509] shadow-[0_0_25px_rgba(0,240,255,0.3)] hover:shadow-[0_0_40px_rgba(0,240,255,0.5)] transition-all touch-target"
-                style={{ willChange: "transform" }}
               >
                 <FileDown className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                 <span className="hidden sm:inline">Download PDF</span>
@@ -176,10 +146,9 @@ export default function Resume() {
                 href={resumeUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                whileHover={reducedMotion ? {} : { y: -2, scale: 1.02 }}
-                whileTap={reducedMotion ? {} : { scale: 0.98 }}
+                whileHover={{ y: -2, scale: 1.02 }}
+                whileTap={{ scale: 0.98 }}
                 className="flex-1 inline-flex items-center justify-center gap-2 rounded-full border border-cyan-400/40 bg-cyan-400/5 px-4 sm:px-6 py-2.5 sm:py-3 font-mono2 text-[11px] sm:text-xs font-bold tracking-wide text-cyan-200 hover:bg-cyan-400/15 transition-all touch-target"
-                style={{ willChange: "transform" }}
               >
                 <ExternalLink className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                 <span className="hidden sm:inline">View Online</span>
@@ -188,10 +157,9 @@ export default function Resume() {
               <motion.button
                 data-testid="resume-preview-button"
                 onClick={() => setPreviewOpen(true)}
-                whileHover={reducedMotion ? {} : { y: -2, scale: 1.02 }}
-                whileTap={reducedMotion ? {} : { scale: 0.98 }}
+                whileHover={{ y: -2, scale: 1.02 }}
+                whileTap={{ scale: 0.98 }}
                 className="flex-1 inline-flex items-center justify-center gap-2 rounded-full border border-purple-400/40 bg-purple-400/5 px-4 sm:px-6 py-2.5 sm:py-3 font-mono2 text-[11px] sm:text-xs font-bold tracking-wide text-purple-200 hover:bg-purple-400/15 transition-all touch-target"
-                style={{ willChange: "transform" }}
               >
                 <Eye className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                 <span className="hidden sm:inline">Preview</span>
@@ -204,10 +172,10 @@ export default function Resume() {
           <div className="p-5 sm:p-8">
             <div className="flex items-center gap-3 mb-5 sm:mb-6">
               <motion.div
-                whileHover={reducedMotion ? {} : { scale: 1.1, rotate: 5 }}
-                transition={ICON_HOVER_TRANSITION}
+                whileHover={{ scale: 1.1, rotate: 5 }}
+                transition={{ type: "spring", stiffness: 400, damping: 17 }}
                 className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl flex items-center justify-center shrink-0"
-                style={{ background: "rgba(0,240,255,0.1)", border: "1px solid rgba(0,240,255,0.3)", willChange: "transform" }}
+                style={{ background: "rgba(0,240,255,0.1)", border: "1px solid rgba(0,240,255,0.3)" }}
               >
                 <FileText className="w-5 h-5 sm:w-6 sm:h-6 text-cyan-300" />
               </motion.div>
@@ -227,11 +195,10 @@ export default function Resume() {
               {HIGHLIGHTS.map((h, i) => (
                 <motion.li
                   key={h.label}
-                  initial={reducedMotion ? {} : { opacity: 0, x: -20 }}
+                  initial={{ opacity: 0, x: -20 }}
                   animate={{ opacity: 1, x: 0 }}
-                  transition={{ ...HIGHLIGHT_TRANSITION, delay: HIGHLIGHT_TRANSITION.delay + i * 0.05 }}
+                  transition={{ delay: 0.1 + i * 0.05, duration: 0.4 }}
                   className="flex items-start gap-3 sm:gap-4 p-3 sm:p-4 glass rounded-xl border border-white/5 hover:border-cyan-400/20 transition-all"
-                  style={{ willChange: "transform, opacity" }}
                 >
                   <div className="w-8 h-8 sm:w-9 sm:h-9 shrink-0 rounded-lg flex items-center justify-center" style={{ background: "rgba(0,240,255,0.1)", border: "1px solid rgba(0,240,255,0.2)" }}>
                     <h.icon className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-cyan-300" />
@@ -254,17 +221,16 @@ export default function Resume() {
                   aria-controls={`resume-panel-${idx}`}
                   id={`resume-tab-${idx}`}
                   onClick={() => setActiveSection(idx)}
-                  whileHover={reducedMotion ? {} : { y: -1 }}
-                  whileTap={reducedMotion ? {} : { scale: 0.98 }}
-                  initial={reducedMotion ? {} : { opacity: 0, y: 10 }}
+                  whileHover={{ y: -1 }}
+                  whileTap={{ scale: 0.98 }}
+                  initial={{ opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
-                  transition={{ ...TAB_TRANSITION, delay: TAB_TRANSITION.delay + idx * 0.03 }}
+                  transition={{ delay: 0.05 + idx * 0.03, duration: 0.3 }}
                   className={`rounded-full px-3 py-1.5 font-mono2 text-[10px] sm:text-xs tracking-widest uppercase transition-all touch-target ${
                     activeSection === idx
                       ? "bg-cyan-400/20 border border-cyan-400/40 text-cyan-300 shadow-[0_0_15px_rgba(0,240,255,0.2)]"
                       : "text-slate-500 hover:text-slate-300 hover:bg-white/5 border border-white/10"
                   }`}
-                  style={{ willChange: "transform, opacity" }}
                 >
                   {section.title}
                 </motion.button>
@@ -275,14 +241,13 @@ export default function Resume() {
             <AnimatePresence mode="wait">
               <motion.div
                 key={activeSection}
-                initial={reducedMotion ? {} : { opacity: 0, y: 20 }}
+                initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
-                exit={reducedMotion ? {} : { opacity: 0, y: -20 }}
-                transition={panelTransition}
+                exit={{ opacity: 0, y: -20 }}
+                transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
                 id={`resume-panel-${activeSection}`}
                 role="tabpanel"
                 aria-labelledby={`resume-tab-${activeSection}`}
-                style={{ willChange: "transform, opacity" }}
               >
                 {(() => {
                   const section = RESUME_SECTIONS[activeSection];
@@ -292,11 +257,10 @@ export default function Resume() {
                         {section.items.map((item, ii) => (
                           <motion.div
                             key={ii}
-                            initial={reducedMotion ? {} : { opacity: 0, y: 10 }}
+                            initial={{ opacity: 0, y: 10 }}
                             animate={{ opacity: 1, y: 0 }}
                             transition={{ delay: 0.05 + ii * 0.04, duration: 0.3 }}
                             className="glass border border-white/5 rounded-xl p-4 sm:p-5 hover:border-cyan-400/20 transition-all"
-                            style={{ willChange: "transform, opacity" }}
                           >
                             {section.title === "Technical Skills" ? (
                               <div>
@@ -308,16 +272,15 @@ export default function Resume() {
                                   {item.skills.map((skill, si) => (
                                     <motion.span
                                       key={skill}
-                                      initial={reducedMotion ? {} : { scale: 0.8, opacity: 0 }}
+                                      initial={{ scale: 0.8, opacity: 0 }}
                                       animate={{ scale: 1, opacity: 1 }}
-                                      transition={{ ...SKILL_TAG_TRANSITION, delay: SKILL_TAG_TRANSITION.delay * si }}
-                                      whileHover={reducedMotion ? {} : { scale: 1.05, y: -1 }}
+                                      transition={{ delay: si * 0.02, duration: 0.2 }}
+                                      whileHover={{ scale: 1.05, y: -1 }}
                                       className="rounded-full border px-2.5 py-1 font-mono2 text-[9px] sm:text-[10px] transition-all cursor-default"
                                       style={{
                                         borderColor: "rgba(0,240,255,0.3)",
                                         color: "#00f0ff",
                                         backgroundColor: "rgba(0,240,255,0.08)",
-                                        willChange: "transform",
                                       }}
                                     >
                                       {skill}
@@ -345,11 +308,10 @@ export default function Resume() {
                                   {item.points.map((point, pi) => (
                                     <motion.li
                                       key={point}
-                                      initial={reducedMotion ? {} : { opacity: 0, x: -10 }}
+                                      initial={{ opacity: 0, x: -10 }}
                                       animate={{ opacity: 1, x: 0 }}
-                                      transition={{ ...EXPERIENCE_POINT_TRANSITION, delay: EXPERIENCE_POINT_TRANSITION.delay * pi }}
+                                      transition={{ delay: pi * 0.05, duration: 0.3 }}
                                       className="relative text-xs sm:text-sm text-slate-400 leading-relaxed before:absolute before:left-[-10px] before:top-[6px] before:w-2 before:h-2 before:rounded-full before:bg-cyan-400"
-                                      style={{ willChange: "transform, opacity" }}
                                     >
                                       {point}
                                     </motion.li>
@@ -403,7 +365,7 @@ export default function Resume() {
                   }
                   return (
                     <motion.p
-                      initial={reducedMotion ? {} : { opacity: 0, y: 10 }}
+                      initial={{ opacity: 0, y: 10 }}
                       animate={{ opacity: 1, y: 0 }}
                       transition={{ delay: 0.1, duration: 0.4 }}
                       className="text-slate-400 text-sm sm:text-base leading-relaxed"
@@ -417,31 +379,32 @@ export default function Resume() {
           </div>
         </motion.div>
 
-        {/* CTA Section */}
+        {/* CTA Section - NEW */}
         <motion.div
-          initial={reducedMotion ? {} : { opacity: 0, y: 30 }}
+          initial={{ opacity: 0, y: 30 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={ctaTransition}
+          transition={{ delay: 0.3, duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
           className="mt-8 lg:mt-12 text-center"
-          style={{ willChange: "transform, opacity" }}
         >
           <div className="glass border border-cyan-400/20 rounded-2xl p-6 sm:p-8 lg:p-10 relative overflow-hidden">
             <motion.div
               className="absolute inset-0 pointer-events-none"
-              {...glowAnimationProps}
+              animate={reducedMotion ? {} : { opacity: [0.3, 0.6, 0.3] }}
+              transition={{ duration: 4, repeat: Infinity, ease: "easeInOut" }}
+              style={{ background: "linear-gradient(135deg, rgba(0,240,255,0.1), rgba(168,85,247,0.05), rgba(0,240,255,0.1))" }}
             />
             <div className="relative z-10 max-w-xl mx-auto">
               <motion.div
-                initial={reducedMotion ? {} : { opacity: 0, scale: 0.8 }}
+                initial={{ opacity: 0, scale: 0.8 }}
                 animate={{ opacity: 1, scale: 1 }}
-                transition={BADGE_SPRING}
+                transition={{ type: "spring", stiffness: 300, damping: 15, delay: 0.2 }}
                 className="inline-flex items-center gap-2 rounded-full border border-cyan-400/40 bg-cyan-400/10 px-3 py-1.5 font-mono2 text-[9px] sm:text-[10px] tracking-widest uppercase text-cyan-300 mb-4"
               >
                 <CheckCircle2 className="w-3 h-3" />
                 Available for opportunities
               </motion.div>
               <motion.h3
-                initial={reducedMotion ? {} : { opacity: 0, y: 10 }}
+                initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.25, duration: 0.4 }}
                 className="font-display text-xl sm:text-2xl lg:text-3xl font-black text-white mb-3 leading-tight"
@@ -451,7 +414,7 @@ export default function Resume() {
                 <span className="text-glow" style={{ color: "#00f0ff" }}>something great?</span>
               </motion.h3>
               <motion.p
-                initial={reducedMotion ? {} : { opacity: 0, y: 10 }}
+                initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.3, duration: 0.4 }}
                 className="text-slate-400 text-sm sm:text-base mb-6 leading-relaxed max-w-md mx-auto"
@@ -459,17 +422,16 @@ export default function Resume() {
                 I'm currently open to full-time roles, contract work, and interesting freelance projects. Let's talk about how I can contribute to your team.
               </motion.p>
               <motion.div
-                initial={reducedMotion ? {} : { opacity: 0, y: 10 }}
+                initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.35, duration: 0.4, staggerChildren: reducedMotion ? 0 : 0.08 }}
+                transition={{ delay: 0.35, duration: 0.4, staggerChildren: 0.08 }}
                 className="flex flex-col sm:flex-row gap-3 justify-center"
               >
                 <motion.a
                   href="mailto:johndagooc.dev@gmail.com"
-                  whileHover={reducedMotion ? {} : { scale: 1.02, y: -2 }}
-                  whileTap={reducedMotion ? {} : { scale: 0.98 }}
+                  whileHover={{ scale: 1.02, y: -2 }}
+                  whileTap={{ scale: 0.98 }}
                   className="inline-flex items-center justify-center gap-2 rounded-full bg-gradient-to-r from-cyan-400 to-blue-600 px-6 py-3 font-mono2 text-sm font-bold tracking-wide text-[#030509] shadow-[0_0_25px_rgba(0,240,255,0.3)] hover:shadow-[0_0_40px_rgba(0,240,255,0.5)] transition-all touch-target"
-                  style={{ willChange: "transform" }}
                 >
                   <FileDown className="w-4 h-4" />
                   Email Me
@@ -478,10 +440,9 @@ export default function Resume() {
                   href={resumeUrl}
                   download="John_Symaiah_Dagooc_Resume.pdf"
                   onClick={() => toast.success("Resume download started")}
-                  whileHover={reducedMotion ? {} : { scale: 1.02, y: -2 }}
-                  whileTap={reducedMotion ? {} : { scale: 0.98 }}
+                  whileHover={{ scale: 1.02, y: -2 }}
+                  whileTap={{ scale: 0.98 }}
                   className="inline-flex items-center justify-center gap-2 rounded-full border border-cyan-400/40 bg-cyan-400/5 px-6 py-3 font-mono2 text-sm font-bold tracking-wide text-cyan-200 hover:bg-cyan-400/15 transition-all touch-target"
-                  style={{ willChange: "transform" }}
                 >
                   <Download className="w-4 h-4" />
                   Get Resume
@@ -497,25 +458,23 @@ export default function Resume() {
         {previewOpen && (
           <motion.div
             data-testid="resume-preview-modal"
-            initial={reducedMotion ? {} : { opacity: 0 }}
+            initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            exit={reducedMotion ? {} : { opacity: 0 }}
-            transition={reducedMotion ? { duration: 0.01 } : { duration: 0.2 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.2 }}
             className="fixed inset-0 z-[200] flex items-center justify-center bg-black/80 backdrop-blur-sm p-4"
             onClick={closePreview}
             role="dialog"
             aria-modal="true"
             aria-label="Resume preview"
-            style={{ willChange: "opacity" }}
           >
             <motion.div
-              initial={reducedMotion ? {} : { opacity: 0, scale: 0.95, y: 20 }}
+              initial={{ opacity: 0, scale: 0.95, y: 20 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={reducedMotion ? {} : { opacity: 0, scale: 0.95, y: 20 }}
-              transition={MODAL_SPRING}
+              exit={{ opacity: 0, scale: 0.95, y: 20 }}
+              transition={{ type: "spring", stiffness: 300, damping: 25 }}
               className="relative max-w-5xl w-full max-h-[95vh] glass border border-cyan-400/30 rounded-2xl overflow-hidden shadow-[0_0_80px_rgba(0,240,255,0.2)]"
               onClick={(e) => e.stopPropagation()}
-              style={{ willChange: "transform, opacity" }}
             >
               {/* Modal header */}
               <div className="flex items-center justify-between p-4 sm:p-5 border-b border-white/5">
@@ -530,10 +489,9 @@ export default function Resume() {
                 </div>
                 <motion.button
                   onClick={closePreview}
-                  whileHover={reducedMotion ? {} : { scale: 1.1, rotate: 90 }}
-                  whileTap={reducedMotion ? {} : { scale: 0.9 }}
+                  whileHover={{ scale: 1.1, rotate: 90 }}
+                  whileTap={{ scale: 0.9 }}
                   className="w-8 h-8 sm:w-10 sm:h-10 rounded-lg flex items-center justify-center text-slate-400 hover:text-white hover:bg-white/5 transition-all touch-target"
-                  style={{ willChange: "transform" }}
                 >
                   <X className="w-4 h-4 sm:w-5 sm:h-5" />
                 </motion.button>
@@ -553,10 +511,9 @@ export default function Resume() {
               <div className="flex items-center justify-between p-4 sm:p-5 border-t border-white/5 bg-white/[0.02]">
                 <motion.button
                   onClick={closePreview}
-                  whileHover={reducedMotion ? {} : { scale: 1.02 }}
-                  whileTap={reducedMotion ? {} : { scale: 0.98 }}
+                  whileHover={{ scale: 1.02 }}
+                  whileTap={{ scale: 0.98 }}
                   className="px-4 py-2 rounded-lg font-mono2 text-xs sm:text-sm text-slate-300 bg-white/5 border border-white/10 hover:bg-white/10 transition-all touch-target"
-                  style={{ willChange: "transform" }}
                 >
                   Close
                 </motion.button>
@@ -564,10 +521,9 @@ export default function Resume() {
                   href={resumeUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  whileHover={reducedMotion ? {} : { scale: 1.02 }}
-                  whileTap={reducedMotion ? {} : { scale: 0.98 }}
+                  whileHover={{ scale: 1.02 }}
+                  whileTap={{ scale: 0.98 }}
                   className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg font-mono2 text-xs sm:text-sm text-white bg-cyan-400/20 border border-cyan-400/40 hover:bg-cyan-400/30 transition-all touch-target"
-                  style={{ willChange: "transform" }}
                 >
                   <ExternalLink className="w-3.5 h-3.5" />
                   Open Full Screen

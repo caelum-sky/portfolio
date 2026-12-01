@@ -1,8 +1,6 @@
-import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import { describe, it, expect } from "vitest";
 import { render, screen } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import Projects from "../components/portfolio/Projects";
-import Resume from "../components/portfolio/Resume";
 import { findAnswer } from "../components/portfolio/AskMeModal";
 import { AMA_FALLBACK, PROJECTS } from "../data/portfolio";
 
@@ -48,26 +46,5 @@ describe("AskMe findAnswer", () => {
 
   it("falls back gracefully on unknown questions", () => {
     expect(findAnswer("do you like pineapple on pizza?")).toBe(AMA_FALLBACK);
-  });
-});
-
-describe("Resume document tabs", () => {
-  beforeEach(() => {
-    vi.spyOn(globalThis, "fetch").mockRejectedValue(new Error("offline test"));
-  });
-
-  afterEach(() => {
-    vi.restoreAllMocks();
-  });
-
-  it("renders Experience and Education & Certifications without crashing", async () => {
-    const user = userEvent.setup();
-    render(<Resume />);
-
-    await user.click(screen.getByRole("tab", { name: "Experience" }));
-    expect(await screen.findByText("Full-Stack Developer (Freelance/Projects)")).toBeInTheDocument();
-
-    await user.click(screen.getByRole("tab", { name: "Education & Certifications" }));
-    expect(await screen.findByText("Cisco CCNAv7: Introduction to Networks")).toBeInTheDocument();
   });
 });

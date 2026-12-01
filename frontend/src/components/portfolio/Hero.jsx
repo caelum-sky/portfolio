@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useMemo, useCallback } from "react";
+import { useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence, useMotionValue, useSpring, useTransform } from "framer-motion";
 import { FileDown, Terminal, Rocket, Code, ArrowRight, Sparkles } from "lucide-react";
 import { GREETINGS, CHIPS, PROFILE_IMG } from "../../data/portfolio";
@@ -9,36 +9,12 @@ const API = (import.meta.env.VITE_BACKEND_URL || "") + "/api";
 
 const EASE = [0.22, 1, 0.36, 1];
 
-// Pre-computed constants
-const THRESHOLDS = Array.from({ length: 21 }, (_, i) => i / 20);
-const MOUSE_SPRING_CONFIG = { stiffness: 60, damping: 18 };
-const ROT_X_RANGE = [-0.5, 0.5];
-const ROT_Y_RANGE = [7, -7];
-const TX_RANGE = [-14, 14];
-const TY_RANGE = [-10, 10];
-const PARTICLE_COUNT = 60;
-const PARTICLE_COLOR = "rgba(0, 240, 255, 0.3)";
-const PARTICLE_SIZE_RANGE = [1, 3];
-const PARTICLE_SPEED_RANGE = [0.05, 0.3];
-const PARTICLE_INTERACTION_RADIUS = 200;
-
-// Memoized transition configs for reduced-motion compliance
-const REDUCED_TRANSITION = { duration: 0.01 };
-const MASK_LINE_TRANSITION = { duration: 0.8, ease: EASE };
-const CONTENT_ENTRANCE_TRANSITION = { delay: 0.7, duration: 0.7, ease: EASE };
-const TERMINAL_LINE_TRANSITION = { duration: 0.4, ease: EASE };
-const MOBILE_TERMINAL_TRANSITION = { delay: 1.1, duration: 0.7, ease: EASE };
-const GREETING_ROTATOR_TRANSITION = { duration: 0.35, ease: EASE };
-const SCROLL_HINT_TRANSITION = { delay: 2 };
-const CODE_EDITOR_LINE_TRANSITION = { duration: 0.3 };
-const CODE_EDITOR_INITIAL_DELAY = 1.2;
-
-const MaskLine = ({ show, delay, children, className = "", reducedMotion }) => (
+const MaskLine = ({ show, delay, children, className = "" }) => (
   <div className="overflow-hidden">
     <motion.div
-      initial={reducedMotion ? {} : { y: "115%" }}
+      initial={{ y: "115%" }}
       animate={show ? { y: 0 } : {}}
-      transition={reducedMotion ? REDUCED_TRANSITION : { delay, ...MASK_LINE_TRANSITION }}
+      transition={{ delay, duration: 0.8, ease: EASE }}
       className={className}
     >
       {children}
@@ -56,7 +32,7 @@ const TERMINAL_LINES = [
   { k: '"vibe"', v: '"ship fast, ship clean"' },
 ];
 
-function GreetingRotator({ show, reducedMotion }) {
+function GreetingRotator({ show }) {
   const [idx, setIdx] = useState(0);
   useEffect(() => {
     if (!show) return undefined;
@@ -72,10 +48,10 @@ function GreetingRotator({ show, reducedMotion }) {
       <AnimatePresence mode="wait">
         <motion.span
           key={GREETINGS[idx]}
-          initial={reducedMotion ? {} : { y: 16, opacity: 0 }}
-          animate={reducedMotion ? {} : { y: 0, opacity: 1 }}
-          exit={reducedMotion ? {} : { y: -16, opacity: 0 }}
-          transition={reducedMotion ? REDUCED_TRANSITION : GREETING_ROTATOR_TRANSITION}
+          initial={{ y: 16, opacity: 0 }}
+          animate={{ y: 0, opacity: 1 }}
+          exit={{ y: -16, opacity: 0 }}
+          transition={{ duration: 0.35, ease: EASE }}
         >
           {GREETINGS[idx]}
         </motion.span>
@@ -108,7 +84,7 @@ function CircuitBoard() {
   );
 }
 
-function TerminalCard({ show, compact = false, reducedMotion }) {
+function TerminalCard({ show, compact = false }) {
   return (
     <div
       data-testid="hero-terminal"
@@ -128,9 +104,9 @@ function TerminalCard({ show, compact = false, reducedMotion }) {
         {TERMINAL_LINES.map((l, i) => (
           <motion.div
             key={l.k}
-            initial={reducedMotion ? {} : { opacity: 0, x: -8 }}
-            animate={show ? (reducedMotion ? { opacity: 1, x: 0 } : { opacity: 1, x: 0 }) : {}}
-            transition={reducedMotion ? REDUCED_TRANSITION : { delay: 1.6 + i * 0.16, ...TERMINAL_LINE_TRANSITION }}
+            initial={{ opacity: 0, x: -8 }}
+            animate={show ? { opacity: 1, x: 0 } : {}}
+            transition={{ delay: 1.6 + i * 0.16, duration: 0.4, ease: EASE }}
             className="pl-3 sm:pl-4"
           >
             <span className="text-purple-300">{l.k}</span>
@@ -165,9 +141,8 @@ function FloatingTechBadge({ children, className = "", delay = 0, color = "cyan"
   return (
     <motion.span
       animate={reducedMotion ? {} : { y: [0, -8, 0] }}
-      transition={reducedMotion ? REDUCED_TRANSITION : { duration: 4 + Math.random() * 2, repeat: Infinity, ease: "easeInOut", delay }}
+      transition={{ duration: 4 + Math.random() * 2, repeat: Infinity, ease: "easeInOut", delay }}
       className={`glass ${colors[color]} rounded-full px-3 py-1.5 font-mono2 text-[10px] ${className}`}
-      style={{ willChange: "transform" }}
     >
       {children}
     </motion.span>
@@ -194,27 +169,26 @@ export default function Hero({ entered, onNavigate, onAsk }) {
     return () => { cancelled = true; };
   }, []);
 
-  // Mouse parallax for desktop 3D card - memoized to prevent re-creation
-  const mx = useMemo(() => useMotionValue(0), []);
-  const my = useMemo(() => useMotionValue(0), []);
-  const sx = useMemo(() => useSpring(mx, MOUSE_SPRING_CONFIG), [mx]);
-  const sy = useMemo(() => useSpring(my, MOUSE_SPRING_CONFIG), [my]);
-  const rotX = useMemo(() => useTransform(sy, ROT_X_RANGE, ROT_Y_RANGE), [sy]);
-  const rotY = useMemo(() => useTransform(sx, ROT_X_RANGE, [-9, 9]), [sx]);
-  const tx = useMemo(() => useTransform(sx, ROT_X_RANGE, TX_RANGE), [sx]);
-  const ty = useMemo(() => useTransform(sy, ROT_X_RANGE, TY_RANGE), [sy]);
+  // Mouse parallax for desktop 3D card
+  const mx = useMotionValue(0);
+  const my = useMotionValue(0);
+  const sx = useSpring(mx, { stiffness: 60, damping: 18 });
+  const sy = useSpring(my, { stiffness: 60, damping: 18 });
+  const rotX = useTransform(sy, [-0.5, 0.5], [7, -7]);
+  const rotY = useTransform(sx, [-0.5, 0.5], [-9, 9]);
+  const tx = useTransform(sx, [-0.5, 0.5], [-14, 14]);
+  const ty = useTransform(sy, [-0.5, 0.5], [-10, 10]);
 
-  const onMouseMove = useCallback((e) => {
-    if (reducedMotion) return;
+  const onMouseMove = (e) => {
     const rect = sectionRef.current?.getBoundingClientRect();
     if (!rect) return;
     mx.set((e.clientX - rect.left) / rect.width - 0.5);
     my.set((e.clientY - rect.top) / rect.height - 0.5);
-  }, [mx, my, reducedMotion]);
+  };
 
   // Scroll-triggered progress for parallax elements
   const { ref: heroContentRef, progress: contentProgress } = useScrollTrigger({
-    threshold: THRESHOLDS,
+    threshold: Array.from({ length: 21 }, (_, i) => i / 20),
     triggerOnce: false,
   });
 
@@ -242,12 +216,12 @@ export default function Hero({ entered, onNavigate, onAsk }) {
       <div className="max-w-6xl mx-auto px-4 sm:px-5 w-full grid lg:grid-cols-2 gap-10 lg:gap-14 items-center relative z-10">
         {/* LEFT: main content */}
         <div ref={heroContentRef}>
-          <MaskLine show={entered} delay={0.15} reducedMotion={reducedMotion}>
-            <GreetingRotator show={entered} reducedMotion={reducedMotion} />
+          <MaskLine show={entered} delay={0.15}>
+            <GreetingRotator show={entered} />
           </MaskLine>
 
           <div className="mt-5 sm:mt-6">
-            <MaskLine show={entered} delay={0.3} reducedMotion={reducedMotion}>
+            <MaskLine show={entered} delay={0.3}>
               <h1
                 data-testid="hero-name"
                 className="font-display text-[2.2rem] sm:text-5xl lg:text-6xl font-black tracking-tight leading-[1.04] text-white"
@@ -255,14 +229,14 @@ export default function Hero({ entered, onNavigate, onAsk }) {
                 John Symaiah
               </h1>
             </MaskLine>
-            <MaskLine show={entered} delay={0.42} reducedMotion={reducedMotion}>
+            <MaskLine show={entered} delay={0.42}>
               <h1 className="font-display text-[2.2rem] sm:text-5xl lg:text-6xl font-black tracking-tight leading-[1.04]">
                 <span className="text-transparent bg-clip-text bg-gradient-to-r from-cyan-300 via-blue-400 to-purple-400 text-glow">
                   M. Dagooc.
                 </span>
               </h1>
             </MaskLine>
-            <MaskLine show={entered} delay={0.54} reducedMotion={reducedMotion}>
+            <MaskLine show={entered} delay={0.54}>
               <p
                 data-testid="hero-tagline"
                 className="font-display text-xl sm:text-2xl lg:text-3xl font-bold text-slate-500 mt-2 sm:mt-3"
@@ -273,9 +247,9 @@ export default function Hero({ entered, onNavigate, onAsk }) {
           </div>
 
           <motion.div
-            initial={reducedMotion ? {} : { opacity: 0, y: 24 }}
-            animate={entered ? (reducedMotion ? { opacity: 1, y: 0 } : { opacity: 1, y: 0 }) : {}}
-            transition={reducedMotion ? REDUCED_TRANSITION : CONTENT_ENTRANCE_TRANSITION}
+            initial={{ opacity: 0, y: 24 }}
+            animate={entered ? { opacity: 1, y: 0 } : {}}
+            transition={{ delay: 0.7, duration: 0.7, ease: EASE }}
           >
             <div className="flex items-center gap-3 sm:gap-4 mt-6 sm:mt-7">
               {imgOk ? (
@@ -361,31 +335,28 @@ export default function Hero({ entered, onNavigate, onAsk }) {
         {/* RIGHT: desktop full terminal with circuit + mobile compact terminal */}
         {/* Desktop only: full 3D card with circuit board, orbs, floating badges, code editor */}
         <motion.div
-          initial={reducedMotion ? {} : { opacity: 0, scale: 0.94 }}
-          animate={entered ? (reducedMotion ? { opacity: 1, scale: 1 } : { opacity: 1, scale: 1 }) : {}}
-          transition={reducedMotion ? { duration: 0.01 } : { delay: 0.9, duration: 0.9, ease: EASE }}
+          initial={{ opacity: 0, scale: 0.94 }}
+          animate={entered ? { opacity: 1, scale: 1 } : {}}
+          transition={{ delay: 0.9, duration: 0.9, ease: EASE }}
           className="relative hidden lg:block"
           style={{ perspective: 1000 }}
         >
-          <motion.div
-            style={reducedMotion ? {} : { rotateX: rotX, rotateY: rotY, x: tx, y: ty }}
-            className="relative"
-          >
+          <motion.div style={{ rotateX: rotX, rotateY: rotY, x: tx, y: ty }} className="relative">
             <div className="relative aspect-[5/6] max-h-[620px]">
               <CircuitBoard />
               <div className="planet-orb orb-1" />
               <div className="planet-orb orb-2" />
               <div className="planet-orb orb-3" />
               <div className="absolute inset-x-6 top-1/2 -translate-y-1/2">
-                <TerminalCard show={entered} reducedMotion={reducedMotion} />
+                <TerminalCard show={entered} />
               </div>
 
               {/* Floating code editor window */}
               <motion.div
                 animate={reducedMotion ? {} : { y: [0, -8, 0], rotate: [0, 1, -1, 0] }}
-                transition={reducedMotion ? REDUCED_TRANSITION : { duration: 7, repeat: Infinity, ease: "easeInOut" }}
+                transition={{ duration: 7, repeat: Infinity, ease: "easeInOut" }}
                 className="absolute top-8 right-4 glass border border-cyan-500/20 rounded-xl overflow-hidden pointer-events-none"
-                style={{ width: 280, zIndex: 10, willChange: "transform" }}
+                style={{ width: 280, zIndex: 10 }}
               >
                 <div className="flex items-center gap-1.5 px-3 py-2 border-b border-white/5 bg-white/[0.03]">
                   <span className="w-2 h-2 rounded-full bg-red-500/80" />
@@ -395,22 +366,22 @@ export default function Hero({ entered, onNavigate, onAsk }) {
                 </div>
                 <div className="p-3 font-mono2 text-[10px] leading-relaxed">
                   <div className="text-slate-400 space-y-0.5">
-                    <motion.div initial={reducedMotion ? {} : { opacity: 0, x: -10 }} animate={reducedMotion ? {} : { opacity: 1, x: 0 }} transition={reducedMotion ? REDUCED_TRANSITION : { delay: CODE_EDITOR_INITIAL_DELAY, ...CODE_EDITOR_LINE_TRANSITION }}>
+                    <motion.div initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 1.2, duration: 0.3 }}>
                       <span className="text-purple-300">const</span> <span className="text-cyan-300">projects</span> <span className="text-slate-500">=</span> <span className="text-slate-500">[</span>
                     </motion.div>
-                    <motion.div initial={reducedMotion ? {} : { opacity: 0, x: -10 }} animate={reducedMotion ? {} : { opacity: 1, x: 0 }} transition={reducedMotion ? REDUCED_TRANSITION : { delay: CODE_EDITOR_INITIAL_DELAY + 0.1, ...CODE_EDITOR_LINE_TRANSITION }} className="pl-4">
+                    <motion.div initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 1.3, duration: 0.3 }} className="pl-4">
                       <span className="text-cyan-200">"Student Info System"</span><span className="text-slate-500">,</span>
                     </motion.div>
-                    <motion.div initial={reducedMotion ? {} : { opacity: 0, x: -10 }} animate={reducedMotion ? {} : { opacity: 1, x: 0 }} transition={reducedMotion ? REDUCED_TRANSITION : { delay: CODE_EDITOR_INITIAL_DELAY + 0.15, ...CODE_EDITOR_LINE_TRANSITION }} className="pl-4">
+                    <motion.div initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 1.35, duration: 0.3 }} className="pl-4">
                       <span className="text-cyan-200">"BuildHub"</span><span className="text-slate-500">,</span>
                     </motion.div>
-                    <motion.div initial={reducedMotion ? {} : { opacity: 0, x: -10 }} animate={reducedMotion ? {} : { opacity: 1, x: 0 }} transition={reducedMotion ? REDUCED_TRANSITION : { delay: CODE_EDITOR_INITIAL_DELAY + 0.2, ...CODE_EDITOR_LINE_TRANSITION }} className="pl-4">
+                    <motion.div initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 1.4, duration: 0.3 }} className="pl-4">
                       <span className="text-cyan-200">"BuKSU Motorpool"</span><span className="text-slate-500">,</span>
                     </motion.div>
-                    <motion.div initial={reducedMotion ? {} : { opacity: 0, x: -10 }} animate={reducedMotion ? {} : { opacity: 1, x: 0 }} transition={reducedMotion ? REDUCED_TRANSITION : { delay: CODE_EDITOR_INITIAL_DELAY + 0.25, ...CODE_EDITOR_LINE_TRANSITION }} className="pl-4">
+                    <motion.div initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 1.45, duration: 0.3 }} className="pl-4">
                       <span className="text-cyan-200">"BookMe"</span>
                     </motion.div>
-                    <motion.div initial={reducedMotion ? {} : { opacity: 0, x: -10 }} animate={reducedMotion ? {} : { opacity: 1, x: 0 }} transition={reducedMotion ? REDUCED_TRANSITION : { delay: CODE_EDITOR_INITIAL_DELAY + 0.3, ...CODE_EDITOR_LINE_TRANSITION }}>
+                    <motion.div initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 1.5, duration: 0.3 }}>
                       <span className="text-slate-500">];</span> <span className="text-slate-600">// 4 shipped</span>
                     </motion.div>
                   </div>
@@ -419,7 +390,7 @@ export default function Hero({ entered, onNavigate, onAsk }) {
 
               {/* Floating tech badges - enhanced with scroll parallax */}
               <motion.div
-                style={reducedMotion ? { willChange: "transform" } : { y: contentProgress ? contentProgress * -50 : 0, willChange: "transform" }}
+                style={{ y: contentProgress ? contentProgress * -50 : 0 }}
                 animate={reducedMotion ? {} : { y: [0, -10, 0] }}
                 transition={{ duration: 5, repeat: Infinity, ease: "easeInOut" }}
                 className="absolute -left-2 top-10 glass border border-cyan-400/30 rounded-full px-4 py-2 font-mono2 text-[11px] text-cyan-200"
@@ -427,7 +398,7 @@ export default function Hero({ entered, onNavigate, onAsk }) {
                 AI & ML
               </motion.div>
               <motion.div
-                style={reducedMotion ? { willChange: "transform" } : { y: contentProgress ? contentProgress * 60 : 0, willChange: "transform" }}
+                style={{ y: contentProgress ? contentProgress * 60 : 0 }}
                 animate={reducedMotion ? {} : { y: [0, 12, 0] }}
                 transition={{ duration: 6, repeat: Infinity, ease: "easeInOut", delay: 1 }}
                 className="absolute -right-2 top-1/3 glass border border-red-400/30 rounded-full px-4 py-2 font-mono2 text-[11px] text-red-300"
@@ -435,7 +406,7 @@ export default function Hero({ entered, onNavigate, onAsk }) {
                 Laravel & Firebase
               </motion.div>
               <motion.div
-                style={reducedMotion ? { willChange: "transform" } : { y: contentProgress ? contentProgress * -40 : 0, willChange: "transform" }}
+                style={{ y: contentProgress ? contentProgress * -40 : 0 }}
                 animate={reducedMotion ? {} : { y: [0, -8, 0] }}
                 transition={{ duration: 5.5, repeat: Infinity, ease: "easeInOut", delay: 2 }}
                 className="absolute left-6 bottom-8 glass border border-emerald-400/30 rounded-full px-4 py-2 font-mono2 text-[11px] text-emerald-300"
@@ -448,9 +419,9 @@ export default function Hero({ entered, onNavigate, onAsk }) {
 
         {/* Mobile only: compact terminal card (no circuit board, no 3D) */}
         <motion.div
-          initial={reducedMotion ? {} : { opacity: 0, y: 20 }}
-          animate={entered ? (reducedMotion ? { opacity: 1, y: 0 } : { opacity: 1, y: 0 }) : {}}
-          transition={reducedMotion ? REDUCED_TRANSITION : MOBILE_TERMINAL_TRANSITION}
+          initial={{ opacity: 0, y: 20 }}
+          animate={entered ? { opacity: 1, y: 0 } : {}}
+          transition={{ delay: 1.1, duration: 0.7, ease: EASE }}
           className="lg:hidden mt-2"
         >
           {/* Floating badges row */}
@@ -459,20 +430,20 @@ export default function Hero({ entered, onNavigate, onAsk }) {
             <FloatingTechBadge delay={0.5} color="red">Laravel & Firebase</FloatingTechBadge>
             <FloatingTechBadge delay={1} color="emerald">CCNA Certified</FloatingTechBadge>
           </div>
-          <TerminalCard show={entered} compact reducedMotion={reducedMotion} />
+          <TerminalCard show={entered} compact />
         </motion.div>
       </div>
 
       <motion.button
         data-testid="scroll-hint-button"
         onClick={() => onNavigate("about")}
-        initial={reducedMotion ? {} : { opacity: 0 }}
-        animate={entered ? (reducedMotion ? { opacity: 1 } : { opacity: 1 }) : {}}
-        transition={reducedMotion ? REDUCED_TRANSITION : SCROLL_HINT_TRANSITION}
+        initial={{ opacity: 0 }}
+        animate={entered ? { opacity: 1 } : {}}
+        transition={{ delay: 2 }}
         className="absolute bottom-6 left-1/2 -translate-x-1/2 flex flex-col items-center gap-1 text-slate-500 hover:text-cyan-300 transition-colors"
       >
 
-        <motion.span animate={reducedMotion ? {} : { y: [0, 6, 0] }} transition={reducedMotion ? REDUCED_TRANSITION : { duration: 1.6, repeat: Infinity }}>
+        <motion.span animate={reducedMotion ? {} : { y: [0, 6, 0] }} transition={{ duration: 1.6, repeat: Infinity }}>
           ▾
         </motion.span>
       </motion.button>
