@@ -1,6 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { FileDown, ExternalLink, FileText, Eye, X, Download, CheckCircle2, MapPin, Briefcase, GraduationCap, Code2, Database, Zap, Globe } from "lucide-react";
+import { FileDown, ExternalLink, FileText, Eye, X, Download, CheckCircle2, MapPin, Briefcase, GraduationCap, Code2, Database, Zap, Globe, CalendarCheck, BadgeCheck, Lock } from "lucide-react";
 import { toast } from "sonner";
 import { SectionHead } from "./Section";
 import { RESUME_URL } from "../../data/portfolio";
@@ -74,6 +74,8 @@ export default function Resume() {
   const [resumeUrl, setResumeUrl] = useState(RESUME_URL);
   const [previewOpen, setPreviewOpen] = useState(false);
   const [activeSection, setActiveSection] = useState(0);
+  const [isLoading, setIsLoading] = useState(false);
+  const [loadError, setLoadError] = useState(false);
 
   // Fetch latest uploaded resume
   useEffect(() => {
@@ -91,6 +93,24 @@ export default function Resume() {
 
   const closePreview = () => setPreviewOpen(false);
 
+  // Handle preview open with loading state
+  const openPreview = () => {
+    setIsLoading(true);
+    setLoadError(false);
+    setPreviewOpen(true);
+  };
+
+  // Handle iframe load
+  const handleIframeLoad = () => {
+    setIsLoading(false);
+  };
+
+  // Handle iframe error (can't reliably detect, but set a timeout as fallback)
+  const handleIframeError = () => {
+    setIsLoading(false);
+    setLoadError(true);
+  };
+
   return (
     <section id="resume" className="relative py-20 sm:py-28 overflow-hidden" data-testid="resume-section">
       {/* Ambient glow */}
@@ -106,23 +126,36 @@ export default function Resume() {
           sub="The one-page summary — view it online, download the PDF, or explore the detailed breakdown below."
         />
 
-        {/* Main Resume Card */}
+        {/* Main Resume Card - Document Viewer */}
         <motion.div
           initial={{ opacity: 0, y: 30 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+          transition={{
+            duration: reducedMotion ? 0 : 0.5,
+            ease: [0.22, 1, 0.36, 1],
+          }}
           className="glass border border-cyan-500/20 rounded-2xl overflow-hidden relative"
-          style={{ opacity: 1, transform: "translateY(0)" }}
         >
-          {/* Terminal title bar */}
-          <div className="flex items-center gap-2 px-4 sm:px-5 py-3 border-b border-white/5 bg-white/[0.03]">
-            <span className="w-2.5 h-2.5 rounded-full bg-red-500/80" />
-            <span className="w-2.5 h-2.5 rounded-full bg-yellow-500/80" />
-            <span className="w-2.5 h-2.5 rounded-full bg-green-500/80" />
-            <span className="ml-2 font-mono2 text-[11px] text-slate-500 truncate">
-              resume — John_Symaiah_Dagooc.pdf
+          {/* Browser-style header */}
+          <div className="flex items-center gap-2 px-4 sm:px-5 py-3 border-b border-white/5 bg-white/[0.03] relative overflow-hidden">
+            <motion.div
+              className="absolute inset-0 pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-300"
+              style={{ background: "linear-gradient(135deg, rgba(0,240,255,0.04), transparent, rgba(168,85,247,0.04))" }}
+            />
+            {/* Window controls */}
+            <span className="w-2.5 h-2.5 rounded-full bg-red-500/80 shrink-0" />
+            <span className="w-2.5 h-2.5 rounded-full bg-yellow-500/80 shrink-0" />
+            <span className="w-2.5 h-2.5 rounded-full bg-green-500/80 shrink-0" />
+            {/* URL bar */}
+            <div className="ml-2 flex-1 min-w-0 flex items-center gap-2 px-3 py-1 rounded-full bg-black/30 border border-white/5">
+              <Lock className="w-2.5 h-2.5 text-cyan-400 shrink-0" />
+              <span className="font-mono2 text-[10px] sm:text-[11px] text-slate-500 truncate">
+                john-symaiah-dagooc.resume.pdf
+              </span>
+            </div>
+            <span className="ml-2 font-mono2 text-[9px] sm:text-[10px] text-slate-500 shrink-0 hidden sm:inline">
+              v1.0 · 2026
             </span>
-            <span className="ml-auto font-mono2 text-[10px] text-slate-500">v1.0 · Updated 2026</span>
           </div>
 
           {/* Quick Actions Bar */}
@@ -498,13 +531,49 @@ export default function Resume() {
               </div>
 
               {/* Preview content */}
-              <div className="p-4 sm:p-6 overflow-auto max-h-[calc(95vh-80px)]">
-                <iframe
-                  src={resumeUrl}
-                  className="w-full h-[70vh] min-h-[500px] border-0 rounded-xl"
-                  title="Resume PDF preview"
-                  sandbox="allow-same-origin allow-scripts allow-popups"
-                />
+              <div className="p-4 sm:p-6 overflow-auto max-h-[calc(95vh-80px)] relative">
+                {isLoading ? (
+                  <div className="flex items-center justify-center min-h-[40vh]">
+                    <motion.div
+                      animate={reducedMotion ? {} : { rotate: [0, 360] }}
+                      transition={{ duration: 1, repeat: Infinity, ease: "linear" }}
+                      className="w-10 h-10 border-2 border-cyan-400/30 border-t-cyan-400 rounded-full"
+                    />
+                    <span className="ml-2 font-mono2 text-[10px] sm:text-[11px] text-slate-400">
+                      Loading preview...
+                    </span>
+                  </div>
+                ) : loadError ? (
+                  <div className="flex flex-col items-center justify-center min-h-[40vh] text-center px-4">
+                    <div className="w-12 h-12 rounded-full bg-red-500/10 flex items-center justify-center mb-3">
+                      <ExternalLink className="w-6 h-6 text-red-400" />
+                    </div>
+                    <h5 className="font-display text-sm sm:text-base font-bold text-white mb-1">Unable to load preview</h5>
+                    <p className="text-slate-500 text-xs sm:text-sm mb-4">
+                      The document could not be embedded. Open it in a new tab instead.
+                    </p>
+                    <motion.a
+                      href={resumeUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      whileHover={{ scale: 1.05 }}
+                      whileTap={{ scale: 0.95 }}
+                      className="inline-flex items-center gap-2 rounded-full border border-cyan-400/40 bg-cyan-400/5 px-4 py-2 font-mono2 text-[10px] sm:text-xs text-cyan-300 hover:bg-cyan-400/15 transition-all touch-target"
+                    >
+                      <ExternalLink className="w-3 h-3" />
+                      Open in New Tab
+                    </motion.a>
+                  </div>
+                ) : (
+                  <iframe
+                    src={resumeUrl}
+                    className="w-full h-[60vh] sm:h-[70vh] min-h-[400px] border-0 rounded-xl opacity-100 animate-[fadeIn_0.4s_ease-out]"
+                    title="Resume PDF preview"
+                    sandbox="allow-same-origin allow-scripts allow-popups"
+                    onLoad={handleIframeLoad}
+                    onError={handleIframeError}
+                  />
+                )}
               </div>
 
               {/* Actions */}

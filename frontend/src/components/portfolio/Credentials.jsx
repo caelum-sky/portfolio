@@ -98,32 +98,36 @@ export function Certifications() {
           title="Certifications"
           sub="Cisco Networking Academy certifications completed as part of the CCNAv7 curriculum."
         />
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
+
+        {/* Certifications Grid */}
+        <div
+          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 gap-6 sm:gap-8"
+          data-testid="certifications-grid"
+        >
           {CERTIFICATIONS.map((c, i) => {
             const Icon = CERT_ICONS[c.icon];
-            const certColor = c.pending ? "slate" : "cyan";
             const certGlow = c.pending ? "rgba(148,163,184,0.3)" : "rgba(0,240,255,0.35)";
             return (
               <motion.div
                 key={c.title}
-                initial={{ opacity: 0, y: 20 }}
+                initial={{ opacity: 0, y: 30 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: i * 0.06, duration: 0.4 }}
+                transition={{ delay: i * 0.08, duration: 0.5 }}
                 data-testid={`certification-card-${i}`}
-                whileHover={{ borderColor: certGlow, y: -3 }}
+                whileHover={{ borderColor: certGlow, y: -4 }}
                 whileTap={{ scale: 0.98 }}
-                whileFocus={{ borderColor: certGlow, y: -3 }}
-                className="h-full glass border rounded-2xl p-4 sm:p-6 flex flex-col transition-shadow relative overflow-hidden"
+                whileFocus={{ borderColor: certGlow, y: -4 }}
+                className="h-full glass border rounded-2xl p-5 sm:p-6 flex flex-col transition-shadow relative overflow-hidden group"
                 style={{
                   borderColor: c.pending ? "rgba(148,163,184,0.2)" : "rgba(0,240,255,0.15)",
-                  boxShadow: c.pending ? "inset 0 1px 0 rgba(255,255,255,0.02)" : "inset 0 1px 0 rgba(255,255,255,0.05)",
+                  boxShadow: c.pending ? "inset 0 1px 0 rgba(255,255,255,0.02)" : "inset 0 1px 0 rgba(255,255,255,0.03)",
                 }}
               >
                 {/* Gradient header accent */}
                 <div className="absolute top-0 left-0 right-0 h-1" style={{
                   background: c.pending
-    ? "linear-gradient(to right, rgba(148,163,184,0.3), transparent)"
-    : "linear-gradient(to right, rgba(0,240,255,0.5), rgba(168,85,247,0.3), rgba(0,240,255,0.5))"
+                    ? "linear-gradient(to right, rgba(148,163,184,0.3), transparent)"
+                    : "linear-gradient(to right, rgba(0,240,255,0.5), rgba(168,85,247,0.3), rgba(0,240,255,0.5))"
                 }} />
 
                 {/* Animated border on hover */}
@@ -134,172 +138,153 @@ export function Certifications() {
                   style={{ border: `1px solid ${certGlow}`, borderWidth: "1px" }}
                 />
 
-                {/* Floating particles on hover */}
-                <motion.div
-                  className="absolute inset-0 pointer-events-none overflow-hidden rounded-2xl"
-                  initial={{ opacity: 0 }}
-                  whileHover={{ opacity: 1 }}
-                  transition={{ duration: 0.3 }}
-                >
-                  {[...Array(3)].map((_, idx) => (
+                {/* Card content */}
+                <div className="relative z-10 flex flex-col h-full">
+                  <div className="flex items-start gap-3 sm:gap-4 mb-4">
                     <motion.div
-                      key={idx}
-                      className="absolute w-1 h-1 rounded-full pointer-events-none"
+                      whileHover={{ scale: 1.1, rotate: 3 }}
+                      transition={{ type: "spring", stiffness: 400, damping: 17 }}
+                      className="w-10 h-10 sm:w-11 sm:h-11 shrink-0 rounded-xl border flex items-center justify-center relative"
                       style={{
-                        background: certGlow.replace("0.3", "0.6"),
-                        left: `${15 + idx * 30}%`,
-                        top: `${20 + idx * 25}%`,
+                        borderColor: c.pending ? "rgba(148,163,184,0.4)" : "rgba(0,240,255,0.3)",
+                        backgroundColor: c.pending ? "rgba(148,163,184,0.1)" : "rgba(0,240,255,0.1)",
                       }}
-                      animate={reducedMotion ? {} : { scale: [0.5, 1, 0.5], opacity: [0.3, 0.8, 0.3] }}
-                      transition={{ duration: 2 + idx * 0.5, repeat: Infinity, delay: idx * 0.3, ease: "easeInOut" }}
-                    />
-                  ))}
-                </motion.div>
-
-                <div className="flex items-start gap-3 sm:gap-4 mb-3 sm:mb-4 relative z-10">
-                  <motion.div
-                    whileHover={{ scale: 1.1, rotate: 3 }}
-                    transition={{ type: "spring", stiffness: 400, damping: 17 }}
-                    className="w-10 h-10 sm:w-11 sm:h-11 shrink-0 rounded-xl border flex items-center justify-center relative"
-                    style={{
-                      borderColor: c.pending ? "rgba(148,163,184,0.4)" : "rgba(0,240,255,0.3)",
-                      backgroundColor: c.pending ? "rgba(148,163,184,0.1)" : "rgba(0,240,255,0.1)",
-                    }}
-                  >
-                    <Icon className={`w-4 h-4 sm:w-5 sm:h-5 ${c.pending ? "text-slate-400" : "text-cyan-300"}`} />
-                    {/* Ring animation */}
-                    <motion.div
-                      className="absolute inset-0 rounded-xl pointer-events-none"
-                      animate={reducedMotion ? {} : { scale: [1, 1.4], opacity: [0.4, 0] }}
-                      transition={{ duration: 2, repeat: Infinity, delay: 0.5, ease: "easeOut" }}
-                      style={{ border: `1px solid ${certGlow.replace("0.35", "0.6")}` }}
-                    />
-                  </motion.div>
-                  <div className="min-w-0 flex-1">
-                    <h3 className="font-display text-sm sm:text-base font-bold text-white leading-snug">
-                      {c.title}
-                    </h3>
-                    <div className="flex items-center gap-2 mt-1 sm:mt-1.5 flex-wrap">
-                      <motion.span
-                        initial={{ opacity: 0, x: -10 }}
-                        animate={{ opacity: 1, x: 0 }}
-                        transition={{ delay: 0.1, duration: 0.3 }}
-                        className="inline-flex items-center gap-1 font-mono2 text-[10px] sm:text-[11px] text-slate-400"
-                      >
-                        <Globe className="w-2.5 h-2.5" />
-                        {c.issuer}
-                      </motion.span>
-                      {c.date && (
+                    >
+                      <Icon className={`w-4 h-4 sm:w-5 sm:h-5 ${c.pending ? "text-slate-400" : "text-cyan-300"}`} />
+                      {/* Ring animation */}
+                      <motion.div
+                        className="absolute inset-0 rounded-xl pointer-events-none"
+                        animate={reducedMotion ? {} : { scale: [1, 1.4], opacity: [0.4, 0] }}
+                        transition={{ duration: 2, repeat: Infinity, delay: 0.5, ease: "easeOut" }}
+                        style={{ border: `1px solid ${certGlow.replace("0.35", "0.6")}` }}
+                      />
+                    </motion.div>
+                    <div className="min-w-0 flex-1">
+                      <h3 className="font-display text-sm sm:text-base font-bold text-white leading-snug">
+                        {c.title}
+                      </h3>
+                      <div className="flex items-center gap-2 mt-2 sm:mt-2.5 flex-wrap">
                         <motion.span
                           initial={{ opacity: 0, x: -10 }}
                           animate={{ opacity: 1, x: 0 }}
-                          transition={{ delay: 0.15, duration: 0.3 }}
-                          className="inline-flex items-center gap-1 font-mono2 text-[10px] sm:text-[11px] text-slate-500"
+                          transition={{ delay: 0.1, duration: 0.3 }}
+                          className="inline-flex items-center gap-1 font-mono2 text-[10px] sm:text-[11px] text-slate-400"
                         >
-                          <Clock className="w-2.5 h-2.5" />
-                          {c.date}
+                          <Globe className="w-2.5 h-2.5" />
+                          {c.issuer}
                         </motion.span>
-                      )}
+                        {c.date && (
+                          <motion.span
+                            initial={{ opacity: 0, x: -10 }}
+                            animate={{ opacity: 1, x: 0 }}
+                            transition={{ delay: 0.15, duration: 0.3 }}
+                            className="inline-flex items-center gap-1 font-mono2 text-[10px] sm:text-[11px] text-slate-500"
+                          >
+                            <Clock className="w-2.5 h-2.5" />
+                            {c.date}
+                          </motion.span>
+                        )}
+                      </div>
                     </div>
                   </div>
-                </div>
 
-                <div className="space-y-1.5 sm:space-y-2 flex-1 relative z-10">
-                  {c.meta.map((m, mi) => (
-                    <motion.div
-                      key={m}
-                      initial={{ opacity: 0, x: -10 }}
-                      animate={{ opacity: 1, x: 0 }}
-                      transition={{ delay: 0.2 + mi * 0.05, duration: 0.3 }}
-                      className="flex items-center gap-2 text-[11px] sm:text-xs text-slate-400"
+                  <div className="space-y-2 sm:space-y-2.5 flex-1 relative z-10">
+                    {c.meta.map((m, mi) => (
+                      <motion.div
+                        key={m}
+                        initial={{ opacity: 0, x: -10 }}
+                        animate={{ opacity: 1, x: 0 }}
+                        transition={{ delay: 0.2 + mi * 0.05, duration: 0.3 }}
+                        className="flex items-center gap-2 text-[10px] sm:text-xs text-slate-400 leading-relaxed"
+                      >
+                        {mi === 0 && !c.pending ? (
+                          <CalendarCheck className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-cyan-400 shrink-0" />
+                        ) : mi === c.meta.length - 1 ? (
+                          <CheckCircle2 className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-cyan-400 shrink-0" />
+                        ) : (
+                          <BookOpen className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-cyan-400 shrink-0" />
+                        )}
+                        <span className="leading-snug truncate">{m}</span>
+                      </motion.div>
+                    ))}
+                  </div>
+
+                  <div className="mt-4 sm:mt-5 pt-4 sm:pt-5 border-t border-white/5 relative z-10 flex-shrink-0">
+                    <motion.span
+                      initial={{ opacity: 0, scale: 0.8 }}
+                      animate={{ opacity: 1, scale: 1 }}
+                      transition={{ delay: 0.25, type: "spring", stiffness: 300, damping: 15 }}
+                      className={`inline-flex items-center gap-1 rounded-full border px-2.5 sm:px-3 py-0.5 sm:py-1 font-mono2 text-[9px] sm:text-[10px] tracking-widest uppercase ${
+                        c.pending
+                          ? "border-slate-500/40 text-slate-400"
+                          : "border-cyan-400/50 text-cyan-300 bg-cyan-400/10 shadow-[0_0_15px_rgba(0,240,255,0.15)]"
+                      }`}
+                      whileHover={{ scale: 1.02 }}
                     >
-                      {mi === 0 && !c.pending ? (
-                        <CalendarCheck className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-cyan-400 shrink-0" />
-                      ) : mi === c.meta.length - 1 ? (
-                        <CheckCircle2 className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-cyan-400 shrink-0" />
-                      ) : (
-                        <BookOpen className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-cyan-400 shrink-0" />
+                      {c.pending && (
+                        <motion.span
+                          animate={reducedMotion ? {} : { rotate: [0, 10, -10, 0] }}
+                          transition={{ duration: 2, repeat: Infinity }}
+                          className="inline-block mr-1"
+                        >
+                          <Clock className="w-3 h-3" />
+                        </motion.span>
                       )}
-                      <span className="leading-snug">{m}</span>
-                    </motion.div>
-                  ))}
-                </div>
+                      {c.badge}
+                    </motion.span>
 
-                <div className="flex items-center justify-between mt-4 sm:mt-5 pt-3 sm:pt-4 border-t border-white/5 relative z-10">
-                  <motion.span
-                    initial={{ opacity: 0, scale: 0.8 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    transition={{ delay: 0.25, type: "spring", stiffness: 300, damping: 15 }}
-                    className={`inline-flex items-center gap-1 rounded-full border px-2.5 sm:px-3 py-0.5 sm:py-1 font-mono2 text-[9px] sm:text-[10px] tracking-widest uppercase ${
-                      c.pending
-                        ? "border-slate-500/40 text-slate-400"
-                        : "border-cyan-400/50 text-cyan-300 bg-cyan-400/10 shadow-[0_0_15px_rgba(0,240,255,0.15)]"
-                    }`}
-                    whileHover={{ scale: 1.02 }}
-                  >
-                    {c.pending && (
-                      <motion.span
-                        animate={reducedMotion ? {} : { rotate: [0, 10, -10, 0] }}
-                        transition={{ duration: 2, repeat: Infinity }}
-                        className="inline-block mr-1"
-                      >
-                        <Clock className="w-3 h-3" />
-                      </motion.span>
-                    )}
-                    {c.badge}
-                  </motion.span>
+                    <div className="flex items-center gap-2">
+                      {/* Credential verify link */}
+                      {c.credential && (
+                        <motion.a
+                          key="credential"
+                          data-testid={`cert-credential-${i}`}
+                          href={c.credential}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          whileHover={{ scale: 1.05 }}
+                          whileTap={{ scale: 0.97 }}
+                          className="inline-flex items-center gap-1.5 font-mono2 text-[10px] sm:text-xs text-slate-300 hover:text-cyan-300 transition-colors touch-target group"
+                        >
+                          <BadgeCheck className="w-3 h-3 sm:w-3.5 sm:h-3.5 group-hover:scale-110 transition-transform" />
+                          <span className="hidden sm:inline">Verify</span>
+                          <span className="sm:hidden">Verify</span>
+                        </motion.a>
+                      )}
 
-                  <div className="flex items-center gap-2">
-                    {/* Credential verify link - NEW */}
-                    {c.credential && (
-                      <motion.a
-                        key="credential"
-                        data-testid={`cert-credential-${i}`}
-                        href={c.credential}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        whileHover={{ scale: 1.05 }}
-                        whileTap={{ scale: 0.97 }}
-                        className="inline-flex items-center gap-1.5 font-mono2 text-[10px] sm:text-xs text-slate-300 hover:text-cyan-300 transition-colors touch-target group"
-                      >
-                        <BadgeCheck className="w-3 h-3 sm:w-3.5 sm:h-3.5 group-hover:scale-110 transition-transform" />
-                        <span className="hidden sm:inline">Verify</span>
-                        <span className="sm:hidden">Verify</span>
-                      </motion.a>
-                    )}
+                      {/* Preview certificate */}
+                      {c.preview && (
+                        <motion.button
+                          key="preview"
+                          data-testid={`cert-preview-${i}`}
+                          onClick={() => { setPreviewOpen(c.preview); setPreviewType('certificate'); }}
+                          whileHover={{ scale: 1.05 }}
+                          whileTap={{ scale: 0.97 }}
+                          className="inline-flex items-center gap-1.5 font-mono2 text-[10px] sm:text-xs text-slate-300 hover:text-cyan-300 transition-colors touch-target group"
+                        >
+                          <Eye className="w-3 h-3 sm:w-3.5 sm:h-3.5 group-hover:scale-110 transition-transform" />
+                          <span className="hidden sm:inline">Preview</span>
+                          <span className="sm:hidden">Preview</span>
+                        </motion.button>
+                      )}
 
-                    {/* Preview certificate - NEW */}
-                    {c.preview && (
-                      <motion.button
-                        key="preview"
-                        data-testid={`cert-preview-${i}`}
-                        onClick={() => { setPreviewOpen(c.preview); setPreviewType('certificate'); }}
-                        whileHover={{ scale: 1.05 }}
-                        whileTap={{ scale: 0.97 }}
-                        className="inline-flex items-center gap-1.5 font-mono2 text-[10px] sm:text-xs text-slate-300 hover:text-cyan-300 transition-colors touch-target group"
-                      >
-                        <Eye className="w-3 h-3 sm:w-3.5 sm:h-3.5 group-hover:scale-110 transition-transform" />
-                        <span className="hidden sm:inline">Preview</span>
-                        <span className="sm:hidden">Preview</span>
-                      </motion.button>
-                    )}
-
-                    {/* Download link */}
-                    {c.download && (
-                      <motion.a
-                        key="download"
-                        data-testid={`cert-download-${i}`}
-                        href={c.download}
-                        download={c.downloadName}
-                        whileHover={{ scale: 1.05 }}
-                        whileTap={{ scale: 0.97 }}
-                        className="inline-flex items-center gap-1.5 font-mono2 text-[10px] sm:text-xs text-slate-300 hover:text-cyan-300 transition-colors touch-target group"
-                      >
-                        <Download className="w-3 h-3 sm:w-3.5 sm:h-3.5 group-hover:scale-110 transition-transform" />
-                        <span className="hidden sm:inline">Certificate</span>
-                        <span className="sm:hidden">Cert</span>
-                      </motion.a>
-                    )}
+                      {/* Download link */}
+                      {c.download && (
+                        <motion.a
+                          key="download"
+                          data-testid={`cert-download-${i}`}
+                          href={c.download}
+                          download={c.downloadName}
+                          whileHover={{ scale: 1.05 }}
+                          whileTap={{ scale: 0.97 }}
+                          className="inline-flex items-center gap-1.5 font-mono2 text-[10px] sm:text-xs text-slate-300 hover:text-cyan-300 transition-colors touch-target group"
+                        >
+                          <Download className="w-3 h-3 sm:w-3.5 sm:h-3.5 group-hover:scale-110 transition-transform" />
+                          <span className="hidden sm:inline">Certificate</span>
+                          <span className="sm:hidden">Cert</span>
+                        </motion.a>
+                      )}
+                    </div>
                   </div>
                 </div>
               </motion.div>

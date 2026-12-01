@@ -8,6 +8,7 @@ const LINKS = [
   { id: "experience", label: "Experience" },
   { id: "projects", label: "Projects" },
   { id: "certifications", label: "Certifications" },
+  { id: "resume", label: "Resume" },
   { id: "contact", label: "Contact" },
 ];
 
@@ -49,7 +50,7 @@ export default function Navbar({ entered, onNavigate, onAsk }) {
 
   // track active section via IntersectionObserver
   useEffect(() => {
-    const sections = ["home", "about", "languages-tools", "experience", "projects", "certifications", "contact"];
+    const sections = ["home", "about", "languages-tools", "experience", "projects", "certifications", "resume", "contact"];
     const observers = sections.map((id) => {
       const el = document.getElementById(id);
       if (!el) return null;
